@@ -1,0 +1,45 @@
+---
+// Served by Cloudflare Pages for any unknown URL (bilingual, since the
+// requested path may have been English or Arabic).
+import Base from '../layouts/Base.astro';
+import Photo from '../components/Photo.astro';
+import { href } from '../i18n';
+import { useUI } from '../i18n/ui';
+const en = useUI('en');
+const ar = useUI('ar');
+const links = [
+  { path: '/accommodation', en: en.accommodation, ar: ar.accommodation },
+  { path: '/experiences', en: en.experiences, ar: ar.experiences },
+  { path: '/gallery', en: en.gallery, ar: ar.gallery },
+  { path: '/contact', en: en.contact, ar: ar.contact },
+];
+---
+<Base locale="en" title="Page not found" description="This page could not be found. Explore apartments, experiences and the gallery at Shark’s Bay Oasis, Sharm El Sheikh." noindex alternates={false} overlayHeader>
+  <section class="nf on-dark">
+    <div class="nf-media"><Photo id="beach/jetty" locale="en" priority sizes="100vw" widths={[640, 900]} decorative /></div>
+    <div class="container nf-inner">
+      <p class="eyebrow light">404</p>
+      <h1>{en.notFoundTitle}</h1>
+      <p class="lead">{en.notFoundBody}</p>
+      <p class="lead" lang="ar" dir="rtl">{ar.notFoundBody}</p>
+      <div class="nf-actions">
+        <a class="btn" href="/">{en.backHome}</a>
+        <a class="btn light" href="/ar" lang="ar">{ar.backHome}</a>
+      </div>
+      <ul class="nf-links" role="list">
+        {links.map((l) => <li><a href={href('en', l.path)}>{l.en}</a> · <a href={href('ar', l.path)} lang="ar">{l.ar}</a></li>)}
+      </ul>
+    </div>
+  </section>
+</Base>
+<style>
+  .nf { position: relative; min-height: 100svh; display: grid; align-items: center; isolation: isolate; overflow: hidden; }
+  .nf-media { position: absolute; inset: 0; z-index: -2; }
+  .nf-media :global(picture), .nf-media :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .nf::after { content: ''; position: absolute; inset: 0; z-index: -1; background: rgb(var(--shade) / 0.7); }
+  .nf-inner { display: grid; gap: var(--s-5); padding-top: calc(var(--header-h) + var(--s-7)); padding-bottom: var(--s-8); max-width: 50rem; margin-inline: auto 0; }
+  .nf-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+  .nf-links { display: grid; gap: var(--s-2); }
+  .nf-links a { color: #fff; }
+  [lang='ar'] { font-family: var(--font-body-ar); }
+</style>

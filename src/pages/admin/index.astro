@@ -1,0 +1,29 @@
+---
+// Private staff admin. A static shell: the app signs in against /api/admin and renders client-side.
+// Not linked from the public site, excluded from the sitemap, noindex + Disallow in robots.txt.
+import { getImage } from 'astro:assets';
+import logo from '../../assets/brand/sharks-bay-oasis-logo.png';
+import '../../admin/admin.css';
+
+const mark = await getImage({ src: logo, width: 96, format: 'png' });
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="same-origin" />
+    <title>Admin · Shark’s Bay Oasis</title>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+  </head>
+  <body>
+    <div id="app" data-logo={mark.src}>
+      <noscript><p style="padding:24px">The admin needs JavaScript enabled.</p></noscript>
+    </div>
+    <div id="toasts" aria-live="polite"></div>
+    <script>
+      import '../../admin/app.ts';
+    </script>
+  </body>
+</html>
