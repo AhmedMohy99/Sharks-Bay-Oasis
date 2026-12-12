@@ -1,0 +1,48 @@
+---
+import Photo from './Photo.astro';
+import Icon from './Icon.astro';
+import { href, t, num, type Locale } from '../i18n';
+import { useUI } from '../i18n/ui';
+import type { Apartment } from '../content/accommodation';
+
+interface Props { apartment: Apartment; locale: Locale; index?: number; headingLevel?: 'h2' | 'h3' }
+const { apartment: a, locale, index = 0, headingLevel = 'h3' } = Astro.props;
+const ui = useUI(locale);
+const H = headingLevel;
+const link = href(locale, `/accommodation/${a.slug}`);
+---
+<article class="apt zoom-parent" data-reveal style={`--delay:${index * 110}ms`}>
+  <a href={link} class="apt-media media zoom" tabindex="-1" aria-hidden="true">
+    <Photo id={a.hero} locale={locale} sizes="(min-width: 1100px) 30vw, (min-width: 700px) 50vw, 92vw" widths={[480, 720, 960]} decorative />
+  </a>
+  <div class="apt-body">
+    <p class="apt-index">0{index + 1}</p>
+    <H class="apt-title"><a href={link}>{t(a.name, locale)}</a></H>
+    <ul class="apt-facts" role="list">
+      <li><Icon name="bed" />{locale === 'ar' ? (a.bedrooms === 1 ? 'غرفة نوم واحدة' : 'غرفتا نوم') : `${a.bedrooms} ${a.bedrooms === 1 ? ui.bedroom : ui.bedroomsN}`}</li>
+      {a.adults && <li><Icon name="users" />{ui.upTo} {a.adults} {ui.adults}</li>}
+      <li><Icon name="area" />{a.size ? `${num(a.size, locale)} ${ui.sqm}` : ui.sizeOnRequest}</li>
+    </ul>
+    <p class="apt-text">{t(a.short, locale)}</p>
+    <div class="apt-actions">
+      <a class="link-arrow" href={link}>{ui.viewApartment}<Icon name="arrow" /></a>
+      <a class="btn ghost" href={`${href(locale, '/reservations')}?apartment=${a.slug}`} data-track="booking_cta" data-track-location="apartment_card" data-track-item={a.slug}>{ui.checkAvailability}</a>
+    </div>
+  </div>
+</article>
+<style>
+  .apt { display: grid; grid-template-rows: auto 1fr; background: var(--surface); border: 1px solid var(--line); box-shadow: inset 0 -2px 0 transparent; transition: box-shadow var(--t-med) var(--ease); }
+  .apt:hover { box-shadow: inset 0 -2px 0 var(--accent-fill); }
+  .apt-media { display: block; aspect-ratio: 4 / 3; }
+  .apt-body { display: grid; gap: var(--s-4); padding: clamp(1.25rem, 1rem + 1vw, 2rem); align-content: start; }
+  .apt-index { font-family: var(--font-display); font-size: 1rem; font-style: italic; color: var(--accent-warm); }
+  .apt-title { font-size: var(--fs-h3); }
+  .apt-title a { text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size var(--t-med) var(--ease); }
+  .apt-title a:hover { background-size: 100% 1px; }
+  :global(html[dir='rtl']) .apt-title a { background-position: 100% 100%; }
+  .apt-facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding-block: var(--s-3); border-block: 1px solid var(--line); font-size: var(--fs-small); color: var(--text-muted); }
+  .apt-facts li { display: inline-flex; align-items: center; gap: 0.45rem; }
+  .apt-facts :global(svg) { width: 18px; color: var(--accent); }
+  .apt-text { color: var(--text-muted); }
+  .apt-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); margin-top: var(--s-2); }
+</style>

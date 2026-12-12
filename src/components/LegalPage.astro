@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from './PageHero.astro';
+import { tl, type L, type LList, type Locale } from '../i18n';
+import { useUI } from '../i18n/ui';
+import { breadcrumbSchema } from '../lib/schema';
+
+interface Props { locale: Locale; path: string; title: L; description: L; sections: { heading: L; body: LList }[]; updated: string }
+const { locale, path, title, description, sections, updated } = Astro.props;
+const ui = useUI(locale);
+const name = title[locale];
+---
+<Base locale={locale} title={name} description={description[locale]} schema={[breadcrumbSchema(locale, [{ name: ui.home, path: '/' }, { name, path }])]}>
+  <PageHero locale={locale} crumbs={[{ label: name }]} title={name} />
+  <section class="section tight">
+    <div class="container narrow legal prose">
+      {sections.map((s) => (
+        <>
+          <h2>{s.heading[locale]}</h2>
+          {tl(s.body, locale).map((p) => <p set:html={p} />)}
+        </>
+      ))}
+      <p class="small muted">{locale === 'ar' ? 'آخر تحديث' : 'Last updated'}: <time datetime={updated}>{updated}</time></p>
+    </div>
+  </section>
+</Base>
+<style>
+  .legal h2 { font-size: var(--fs-h3); margin-top: 2em; }
+  .legal p { color: var(--text-muted); }
+</style>

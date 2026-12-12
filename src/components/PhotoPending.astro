@@ -1,0 +1,17 @@
+---
+// Holds the place of a photo the client rejected (feedback of 8 Nov 2026) until the approved
+// replacement photography arrives. A plain sea gradient in the brand colours: deliberately no
+// stand-in photograph. Every slot is listed in docs/client-feedback-2026-11.md; search the build
+// for data-photo-pending to find any that are still waiting.
+interface Props { slot: string; class?: string }
+const { slot, class: cls } = Astro.props;
+---
+<div class:list={['art', 'photo-pending', cls]} data-photo-pending={slot} aria-hidden="true"></div>
+<style>
+  .photo-pending {
+    display: block; width: 100%; height: 100%;
+    background:
+      radial-gradient(120% 90% at 72% 12%, rgb(255 255 255 / 0.1), transparent 55%),
+      linear-gradient(165deg, var(--ocean), var(--abyss));
+  }
+</style>

@@ -1,0 +1,36 @@
+---
+// A chapter photograph with its caption and, when known, the time it was taken (EXIF).
+// The frame takes the photo's own aspect ratio unless `ratio` art-directs a crop.
+import Photo from '../Photo.astro';
+import { getPhoto } from '../../lib/photos';
+import { t, type Locale } from '../../i18n';
+import { shotAt } from '../../content/day';
+
+interface Props {
+  id: string; locale: Locale; sizes: string; widths?: number[];
+  class?: string; ratio?: string; position?: string; caption?: boolean; delay?: number; parallax?: number;
+}
+const { id, locale, sizes, widths, class: cls, ratio, position, caption = true, delay = 0, parallax } = Astro.props;
+const p = getPhoto(id);
+const time = shotAt[id];
+const r = ratio ?? `${p.src.width} / ${p.src.height}`;
+---
+<figure class:list={['dfig', cls]}>
+  <div class="dfig-media media" data-reveal="mask" style={`aspect-ratio:${r};${delay ? `--delay:${delay}ms` : ''}`} data-parallax={parallax}>
+    <div class="dfig-in"><Photo id={id} locale={locale} sizes={sizes} widths={widths} position={position} /></div>
+  </div>
+  {caption && (
+    <figcaption class="dfig-cap">
+      {time && <span class="dfig-time" dir="ltr">{time}</span>}
+      <span>{t(p.alt, locale)}</span>
+    </figcaption>
+  )}
+</figure>
+<style>
+  .dfig { display: grid; gap: var(--s-3); margin: 0; }
+  .dfig-media { position: relative; overflow: hidden; }
+  .dfig-in { position: absolute; inset: 0; }
+  .dfig-in :global(img), .dfig-in :global(picture) { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .dfig-cap { display: flex; gap: var(--s-3); align-items: baseline; font-size: 0.8125rem; line-height: 1.45; color: var(--text-muted); max-width: 40rem; }
+  .dfig-time { flex: none; font-family: var(--font-display); font-size: 1rem; color: var(--accent); font-variant-numeric: tabular-nums; }
+</style>

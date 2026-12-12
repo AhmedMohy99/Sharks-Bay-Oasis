@@ -1,0 +1,55 @@
+---
+// Privacy- and performance-friendly map: a quiet sea panel until the visitor asks for the
+// interactive Google map (no third-party requests before that).
+// Phones: Google's embed moves with two fingers (one finger scrolls the page) and pinches to
+// zoom; its "Open in Maps" button and the page's Get Directions button open the Maps app. The
+// box is taller on phones and tablets so the map stays usable beside Google's own controls.
+import Icon from './Icon.astro';
+import { useUI } from '../i18n/ui';
+import { mapsEmbedUrl, mapsDirectionsUrl, site } from '../content/site';
+import type { Locale } from '../i18n';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const ui = useUI(locale);
+const src = mapsEmbedUrl + (locale === 'ar' ? '&hl=ar' : '&hl=en');
+---
+<div class="map media on-dark" data-map data-src={src}>
+  <div class="map-overlay">
+    <Icon name="pin" class="map-pin" />
+    <button type="button" class="btn light" data-map-load data-track="map_load">{ui.loadMap}</button>
+    <p class="small">{ui.mapNotice}</p>
+    <a class="map-dir" href={mapsDirectionsUrl} target="_blank" rel="noopener" data-track="directions_click">{ui.directions} ({site.geo.lat.toFixed(4)}, {site.geo.lng.toFixed(4)})</a>
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-map]').forEach((box) => {
+    box.querySelector('[data-map-load]')?.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      f.src = box.dataset.src!;
+      f.title = 'Google Maps';
+      // Requested by the visitor, so load now: a lazy iframe inside a clipped (reveal) container
+      // may never start on some mobile browsers.
+      f.loading = 'eager';
+      f.referrerPolicy = 'no-referrer-when-downgrade';
+      f.allowFullscreen = true;
+      box.replaceChildren(f);
+      box.classList.add('is-loaded');
+      f.focus({ preventScroll: true });
+    });
+  });
+</script>
+<style>
+  .map {
+    position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 72svh; min-height: 360px; overflow: hidden;
+    background:
+      radial-gradient(90% 70% at 70% 20%, rgb(255 255 255 / 0.08), transparent 60%),
+      linear-gradient(165deg, var(--ocean), var(--abyss));
+  }
+  @media (min-width: 600px) and (max-width: 899px) { .map { aspect-ratio: 4 / 3; max-height: 70svh; } }
+  @media (min-width: 900px) { .map { aspect-ratio: auto; max-height: none; height: 100%; min-height: 460px; } }
+  .map :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .map-overlay { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--s-4); padding: var(--s-5); text-align: center; color: #fff; }
+  .map-pin { width: 40px; height: 40px; color: var(--accent); }
+  .map-overlay .small { opacity: 0.85; max-width: 22rem; }
+  .map-dir { font-size: var(--fs-small); color: #fff; }
+</style>

@@ -1,0 +1,236 @@
+---
+// 01 · Before dawn → 02 · Sunrise: the signature opening.
+// One real photograph (the sun rising beside Tiran Island, taken from the resort at 05:35) is
+// relit from deep night to morning. src/scripts/dawn.ts drives the progress `--p` (0 → 1) and,
+// where WebGL is available, paints the relight on <canvas> using sky / sea / pool masks authored
+// for this frame (public/dawn/mask.png). Everywhere else the same stages run as CSS layers on
+// the <img>. At --p: 1 the photograph is shown exactly as taken.
+// Never blocks: the page scrolls at all times, any input fast-forwards, "Skip intro" ends it,
+// returning visitors (this tab) get a short version, reduced motion shows the final frame.
+import { getImage } from 'astro:assets';
+import ArtPhoto from '../ArtPhoto.astro';
+import Icon from '../Icon.astro';
+import mark from '../../assets/brand/sharks-bay-oasis-logo.png';
+import { t, type Locale } from '../../i18n';
+import { day } from '../../content/day';
+import { site } from '../../content/site';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const o = day.opening;
+const ar = locale === 'ar';
+const lines = ar ? o.title.ar : o.title.en;
+const logoSet = async (format: 'avif' | 'webp') =>
+  (await Promise.all([96, 144, 192, 288].map((w) => getImage({ src: mark, width: w, format, quality: 80 })))).map((im, i) => `${im.src} ${[96, 144, 192, 288][i]}w`).join(', ');
+const [logoAvif, logoWebp, logoPng] = await Promise.all([logoSet('avif'), logoSet('webp'), getImage({ src: mark, width: 192, format: 'png' })]);
+---
+<section class="dawn on-dark" id="before-dawn" data-chapter="before-dawn" data-dawn data-stage="3" aria-labelledby="dawn-title">
+  <div class="dawn-media">
+    <ArtPhoto wide="day/dawn-tiran" tall="day/dawn-tiran-tall" locale={locale} priority decorative={false} wideFocus="44% 0%" tallFocus="40% 50%" />
+    <div class="dawn-css" aria-hidden="true">
+      <span class="dc-night"></span>
+      <span class="dc-sky"><span class="dc-stars"></span></span>
+      <span class="dc-glow"></span>
+      <span class="dc-line"></span>
+    </div>
+    <canvas class="dawn-gl" aria-hidden="true"></canvas>
+    <div class="dawn-shade" aria-hidden="true"></div>
+  </div>
+
+  <div class="dawn-ui container">
+    <div class="dawn-meta">
+      <p class="dawn-stage" aria-live="off">
+        <span class="dawn-num" aria-hidden="true">01</span>
+        <span class="dawn-rule" aria-hidden="true"></span>
+        <span class="dawn-stage-words">
+          {o.stages.map((s, i) => <span data-stage-word={i}>{t(s, locale)}</span>)}
+        </span>
+      </p>
+      <p class="dawn-place">{t(o.place, locale)}</p>
+      <p class="dawn-coords" dir="ltr">{t(o.coords, locale)}</p>
+      <p class="dawn-clock"><span class="dawn-clock-label">{t(o.now, locale)}</span> <time class="dawn-clock-time" data-clock dir="ltr">--:--</time></p>
+    </div>
+
+    <div class="dawn-brand">
+      <picture class="dawn-logo">
+        <source type="image/avif" srcset={logoAvif} sizes="(min-width: 900px) 96px, 72px" />
+        <source type="image/webp" srcset={logoWebp} sizes="(min-width: 900px) 96px, 72px" />
+        <img src={logoPng.src} width="670" height="646" alt={ar ? site.nameAr : site.name} decoding="async" />
+      </picture>
+      <h1 id="dawn-title" class="dawn-title">
+        {lines.map((line, i) => <span class="dawn-line-mask"><span class="dawn-line" style={`--i:${i}`} set:html={line} /></span>)}
+      </h1>
+      <p class="dawn-text">{t(o.text, locale)}</p>
+      <div class="dawn-ctas">
+        <a class="btn" href="#sunrise" data-track="hero_cta" data-track-item="explore" data-dawn-link>{t(o.explore, locale)}</a>
+        <a class="btn light" href="#morning" data-track="hero_cta" data-track-item="stay" data-dawn-link>{t(o.stay, locale)}</a>
+      </div>
+    </div>
+
+    <div class="dawn-foot">
+      <p class="dawn-credit">{t(o.photo, locale)}</p>
+      <button class="dawn-skip" type="button" data-dawn-skip>
+        <svg class="dawn-skip-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" /><circle class="dawn-skip-fill" cx="18" cy="18" r="16" pathLength="1" /></svg>
+        <span>{t(o.skip, locale)}</span>
+      </button>
+      <a class="dawn-scroll" href="#sunrise"><span>{t(o.scroll, locale)}</span><Icon name="arrow" class="dawn-scroll-arrow" /></a>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initDawn } from '../../scripts/dawn';
+  initDawn();
+</script>
+
+<style>
+  /* Progress 0 → 1. Registered so CSS can also animate it (safety fallback below). */
+  @property --p { syntax: '<number>'; inherits: true; initial-value: 1; }
+
+  .dawn {
+    --p: 1;
+    /* Horizon and sun in viewport terms, matching object-fit: cover with the focus set above.
+       Wide frame: horizon at 12.2 % of the photo, sun at 44.3 % across. */
+    --img-h: max(100svh, 100vw / 1.5);
+    --hz: calc(var(--img-h) * 0.122);
+    --sx: calc(44vw + 0.003 * max(100vw, 150svh));
+    position: relative; min-height: max(620px, 100svh); display: grid; overflow: hidden; isolation: isolate;
+    background: #040a18; color: #fff;
+  }
+  @media (max-aspect-ratio: 4/5) {
+    /* Portrait crop (dawn-tiran-tall): 2400 × 3000, sun at 38.7 % across, horizon at 12.2 %. */
+    .dawn { --img-h: max(100svh, 100vw / 0.8); --hz: calc(0.122 * var(--img-h) - (var(--img-h) - 100svh) / 2); --sx: calc(40vw - 0.013 * max(100vw, 80svh)); }
+  }
+  .dawn-media { position: absolute; inset: 0; z-index: -1; }
+  .dawn-media :global(img) { filter: brightness(calc(0.1 + 0.9 * clamp(0, (var(--p) - 0.18) / 0.72, 1))) saturate(calc(0.35 + 0.65 * clamp(0, (var(--p) - 0.3) / 0.6, 1))); }
+  .dawn.has-gl .dawn-media :global(img) { filter: none; }
+  /* Instant swap: the first GL frame is drawn in the same task that sets .has-gl, so no bright flash. */
+  .dawn-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; }
+  .dawn.has-gl .dawn-gl { opacity: 1; }
+  .dawn.has-gl .dawn-css { display: none; }
+
+  /* CSS stages (used until WebGL is ready, and without WebGL) */
+  .dawn-css > span { position: absolute; inset: 0; pointer-events: none; }
+  .dc-night { background: linear-gradient(to bottom, #050a1f, #0a1838 40%, #06102a); mix-blend-mode: multiply; opacity: calc(clamp(0, (0.85 - var(--p)) / 0.55, 1) * 0.85); }
+  .dc-sky { inset: 0 0 auto 0 !important; height: calc(var(--hz) + 2px); overflow: hidden;
+    background: linear-gradient(to bottom, #0c1640, #2b2458 45%, #b5566a 78%, #ffb37d 100%);
+    opacity: clamp(0, min(var(--p) / 0.45, (0.9 - var(--p)) / 0.45), 1); }
+  .dc-stars { position: absolute; inset: 0; opacity: clamp(0, 1 - var(--p) / 0.35, 1);
+    background-image: radial-gradient(1px 1px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 27% 61%, #fff, transparent), radial-gradient(1.5px 1.5px at 41% 18%, #fff, transparent),
+      radial-gradient(1px 1px at 58% 44%, #fff, transparent), radial-gradient(1px 1px at 71% 15%, #fff, transparent), radial-gradient(1.5px 1.5px at 86% 52%, #fff, transparent), radial-gradient(1px 1px at 94% 26%, #fff, transparent); }
+  /* The glow rises from under the horizon and opens up (transform only, GPU-composited). */
+  .dc-glow { --rise: clamp(0, (var(--p) - 0.12) / 0.63, 1);
+    background: radial-gradient(ellipse 34vmax 18vmax at var(--sx) var(--hz), rgb(255 176 112 / 0.85), rgb(249 85 33 / 0.25) 40%, transparent 70%); mix-blend-mode: screen;
+    transform-origin: var(--sx) var(--hz); transform: translateY(calc((1 - var(--rise)) * 6svh)) scale(calc(0.45 + 0.85 * var(--rise)));
+    opacity: clamp(0, min((var(--p) - 0.13) / 0.38, (0.97 - var(--p)) / 0.3), 1); }
+  .dc-line { inset: auto 0 auto 0 !important; top: var(--hz); height: 1px; background: linear-gradient(90deg, transparent, rgb(255 214 170 / 0.9) 20% 80%, transparent);
+    transform: scaleX(clamp(0, var(--p) / 0.3, 1)); opacity: clamp(0, min(var(--p) / 0.3, (0.6 - var(--p)) / 0.3), 1); }
+
+  /* Shade for legibility of the copy (bottom) and the header (top) */
+  .dawn-shade { position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(to bottom, rgb(4 10 24 / 0.55), transparent 22%), linear-gradient(to top, rgb(4 10 24 / 0.82), rgb(4 10 24 / 0.35) 42%, transparent 66%); }
+
+  /* Layout */
+  .dawn-ui { position: relative; z-index: 2; display: grid; grid-template-rows: 1fr auto auto; gap: var(--s-6); min-height: max(620px, 100svh);
+    padding-top: calc(var(--header-h) + var(--s-6)); padding-bottom: clamp(1.25rem, 1rem + 2vw, 2.5rem); }
+  /* The location block always sits in its final place (top, start) in the layout. During the intro
+     it is moved to the centre of the screen with transforms only (offsets measured in dawn.ts:
+     --mx/--my for the block, --cx per line), and glides back at the morning reveal: no layout shift. */
+  .dawn-meta { align-self: start; justify-self: start; display: grid; justify-items: start; gap: var(--s-2); text-align: start;
+    transform: translate(var(--mx, 0px), var(--my, 0px)); transition: opacity 1.2s var(--ease); }
+  .dawn-meta > * { transform: translateX(var(--cx, 0px)); }
+  .dawn.dawn-measure .dawn-meta, .dawn.dawn-measure .dawn-meta > * { transform: none !important; transition: none !important; }
+  .dawn[data-stage='3'] .dawn-meta, .dawn[data-stage='3'] .dawn-meta > * { transform: none; transition: opacity 1.2s var(--ease), transform 1.6s var(--ease); }
+  .dawn[data-stage='3'] .dawn-meta { opacity: 0.92; }
+  .dawn-stage { display: flex; align-items: center; gap: var(--s-3); font-size: var(--fs-eyebrow); font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; }
+  :global(html[lang='ar']) .dawn-stage { letter-spacing: 0; font-size: 0.9375rem; }
+  .dawn-num { font-family: var(--font-display); font-size: 1.125rem; letter-spacing: 0; color: var(--coral-blue); }
+  .dawn-rule { width: 2.5rem; height: 1px; background: rgb(255 255 255 / 0.5); }
+  .dawn-stage-words { display: grid; }
+  .dawn-stage-words > span { grid-area: 1 / 1; opacity: 0; transform: translateY(0.6em); transition: opacity 0.9s var(--ease), transform 0.9s var(--ease); }
+  .dawn[data-stage='0'] [data-stage-word='0'], .dawn[data-stage='1'] [data-stage-word='1'], .dawn[data-stage='2'] [data-stage-word='2'], .dawn[data-stage='3'] [data-stage-word='2'] { opacity: 1; transform: none; }
+  .dawn-place { font-size: var(--fs-eyebrow); letter-spacing: 0.32em; text-transform: uppercase; color: rgb(255 255 255 / 0.86); }
+  :global(html[lang='ar']) .dawn-place { letter-spacing: 0; font-size: 0.9375rem; }
+  .dawn-coords { font-size: 0.75rem; letter-spacing: 0.18em; color: rgb(255 255 255 / 0.6); font-variant-numeric: tabular-nums; }
+  .dawn-clock { display: flex; gap: 0.6rem; align-items: baseline; font-size: 0.75rem; color: rgb(255 255 255 / 0.6); }
+  /* Larger during the intro by scale, not font-size, so nothing reflows. */
+  .dawn-clock-time { display: inline-block; font-family: var(--font-display); font-size: 1.125rem; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: 0.04em;
+    transform-origin: 0 75%; transform: scale(1.333); }
+  :global(html[dir='rtl']) .dawn-clock-time { transform-origin: 100% 75%; }
+  .dawn[data-stage='3'] .dawn-clock-time { transform: none; transition: transform 1.6s var(--ease); }
+
+  .dawn-brand { display: grid; justify-items: start; gap: var(--s-4); max-width: 60rem; }
+  .dawn-logo img { width: 72px; height: auto; display: block; filter: drop-shadow(0 2px 14px rgb(0 0 0 / 0.35)); }
+  @media (min-width: 900px) { .dawn-logo img { width: 96px; } }
+  .dawn-title { font-size: clamp(2.5rem, min(1.2rem + 5.4vw, 8.6svh), 6.75rem); line-height: 0.98; font-weight: 500; color: #fff; text-shadow: 0 2px 30px rgb(4 10 24 / 0.35); }
+  :global(html[lang='ar']) .dawn-title { font-size: clamp(2.2rem, 1.2rem + 3.6vw, 4.5rem); line-height: 1.35; }
+  .dawn-title :global(em) { color: var(--coral-blue); font-weight: 400; text-shadow: 0 1px 2px rgb(4 10 24 / 0.5), 0 2px 18px rgb(4 10 24 / 0.5); }
+  .dawn-line-mask { display: block; overflow: hidden; padding-bottom: 0.08em; }
+  .dawn-line { display: inline-block; }
+  .dawn-text { font-size: var(--fs-lead); line-height: 1.55; max-width: 34rem; color: rgb(255 255 255 / 0.9); text-wrap: pretty; }
+  .dawn-ctas { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+
+  .dawn-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3) var(--s-5); }
+  .dawn-credit { font-size: 0.75rem; color: rgb(255 255 255 / 0.62); max-width: 26rem; }
+  .dawn-skip { display: inline-flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0 var(--s-5) 0 var(--s-2); border: 1px solid rgb(255 255 255 / 0.6); border-radius: 999px;
+    background: rgb(4 10 24 / 0.55); color: #fff; box-shadow: 0 4px 24px rgb(0 0 0 / 0.25); font: 600 0.75rem/1 var(--font-body); letter-spacing: 0.16em; text-transform: uppercase; cursor: pointer; backdrop-filter: blur(6px); }
+  :global(html[lang='ar']) .dawn-skip { letter-spacing: 0; font-family: var(--font-body-ar); font-size: 0.875rem; }
+  .dawn-skip:hover, .dawn-skip:focus-visible { border-color: var(--coral-blue); }
+  /* While the intro plays, Skip is pinned to the top corner, just under the header: always in view
+     (even when the window is shorter than the opening) and never under the consent notice, which
+     first-time visitors see at the bottom. The foot keeps its height (no layout shift). */
+  .dawn-foot { min-height: 48px; }
+  :global(html.dawn-pre) .dawn-skip, :global(html.dawn-run:not(.dawn-done)) .dawn-skip { position: fixed; z-index: 50;
+    inset-inline-end: max(var(--s-4), env(safe-area-inset-right)); top: calc(var(--header-h) + var(--s-3)); }
+  .dawn-skip-ring { width: 28px; height: 28px; transform: rotate(-90deg); }
+  .dawn-skip-ring circle { fill: none; stroke: rgb(255 255 255 / 0.25); stroke-width: 2; }
+  .dawn-skip-ring .dawn-skip-fill { stroke: var(--coral-blue); stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--p)); }
+  .dawn-scroll { display: none; align-items: center; gap: 0.6rem; min-height: 44px; color: #fff; font-size: 0.75rem; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; }
+  :global(html[lang='ar']) .dawn-scroll { letter-spacing: 0; font-size: 0.875rem; }
+  .dawn-scroll :global(.dawn-scroll-arrow) { width: 18px; transform: rotate(90deg); color: var(--coral-blue); }
+
+  /* Choreography: location early (before dawn), headline as daylight arrives ([data-title], ~8 s),
+     logo, text and calls to action at the morning reveal (stage 3, ~10 s), each a beat apart. */
+  :global(html.dawn-pre) .dawn, :global(html.dawn-run) .dawn { --p: 0; }
+  :global(html.dawn-run) .dawn-meta { animation: dawn-meta-in 2.2s var(--ease) 0.5s both; }
+  /* Until the script starts, the copy is already in its night state (no flash of the final layout). */
+  /* Safety (script never starts): the same 8 s fallback as the photo below brings the copy in. */
+  :global(html.dawn-pre) .dawn-meta, :global(html.dawn-pre) .dawn-logo, :global(html.dawn-pre) .dawn-text, :global(html.dawn-pre) .dawn-ctas, :global(html.dawn-pre) .dawn-credit { opacity: 0; transition: none; animation: dawn-safe-in 1s 8s forwards; }
+  :global(html.dawn-pre) .dawn-line { transform: translateY(105%); transition: none; animation: dawn-safe-line 1s 8s forwards; }
+  @keyframes dawn-safe-in { to { opacity: 1; } }
+  @keyframes dawn-safe-line { to { transform: none; } }
+  :global(html.dawn-pre) .dawn-scroll { display: none; }
+  :global(html.dawn-pre) .dawn-skip { display: inline-flex; }
+  @keyframes dawn-meta-in { from { opacity: 0; } }
+  .dawn:not([data-stage='3']) .dawn-logo, .dawn:not([data-stage='3']) .dawn-text, .dawn:not([data-stage='3']) .dawn-ctas, .dawn:not([data-stage='3']) .dawn-credit { opacity: 0; transform: translateY(14px); }
+  .dawn:not([data-title]):not([data-stage='3']) .dawn-line { transform: translateY(105%); }
+  .dawn-logo, .dawn-text, .dawn-ctas, .dawn-credit { transition: opacity 1.4s var(--ease), transform 1.4s var(--ease); }
+  .dawn-logo { transition-delay: 0s; } .dawn-text { transition-delay: 0.6s; } .dawn-ctas { transition-delay: 1.1s; } .dawn-credit { transition-delay: 1.5s; }
+  .dawn-line { transition: transform 1.6s var(--ease); transition-delay: calc(var(--i) * 0.22s); }
+  .dawn[data-stage='3'] .dawn-skip { display: none; }
+  .dawn[data-stage='3'] .dawn-scroll { display: inline-flex; }
+  :global(html:not(.js)) .dawn-skip, :global(html.dawn-off) .dawn-skip { display: none; }
+
+  /* Header waits for the morning reveal, a beat after the logo, but is never out of reach:
+     pointing at it or tabbing into it shows it at once (and any input fast-forwards the intro). */
+  :global(html.dawn-pre .site-header), :global(html.dawn-run:not(.dawn-done) .site-header) { opacity: 0; }
+  :global(html.dawn-run:not(.dawn-done) .site-header:hover), :global(html.dawn-run:not(.dawn-done) .site-header:focus-within) { opacity: 1; transition-delay: 0s; }
+  :global(html.dawn-run .site-header) { transition: opacity 1.6s var(--ease) 0.8s, transform var(--t-med) var(--ease), background-color var(--t-med) var(--ease); }
+
+  /* Safety: if the script never starts, show the final frame after 8 s. */
+  :global(html.dawn-pre) .dawn { animation: dawn-safety 1.2s 8s ease-out forwards; }
+  @keyframes dawn-safety { to { --p: 1; } }
+
+  @media (min-width: 900px) {
+    .dawn-ui { gap: var(--s-7); }
+  }
+  /* The header already carries the logo; on short screens the brand logo would crowd the headline. */
+  @media (max-height: 860px) { .dawn-logo { display: none; } }
+  @media (max-width: 599px) {
+    .dawn-ctas .btn { flex: 1 1 100%; justify-content: center; }
+    .dawn-credit { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dawn-line, .dawn-logo, .dawn-text, .dawn-ctas, .dawn-credit, .dawn-meta, .dawn-stage-words > span { transition: none; }
+  }
+</style>

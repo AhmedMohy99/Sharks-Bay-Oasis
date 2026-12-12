@@ -1,0 +1,187 @@
+---
+// "A story by the Red Sea": the owner's archive prints as chapters, then a then/today
+// comparison. One top-level <section> so the CMS can hide (unpublish) or move it; the chapters
+// are an <ol> of linked photos, so the CMS can hide, reorder and duplicate them, and every
+// heading, text and photo is editable. Chapter numbers come from a CSS counter so they follow
+// any reordering. Archive photos keep their own aspect ratio (no cropping) and are never sharpened.
+import { getImage } from 'astro:assets';
+import Photo from './Photo.astro';
+import Icon from './Icon.astro';
+import { getPhoto } from '../lib/photos';
+import { href, t, type Locale } from '../i18n';
+import { heritage as H } from '../content/pages';
+
+interface Props { locale: Locale; /** Homepage day chapter this section belongs to. */ chapter?: string }
+const { locale, chapter } = Astro.props;
+const full = async (id: string) => {
+  const p = getPhoto(id);
+  const img = await getImage({ src: p.src, width: Math.min(p.src.width, 2400), format: 'webp', quality: 86 });
+  return { id, href: img.src, alt: t(p.alt, locale), ratio: (p.src.width / p.src.height).toFixed(3) };
+};
+const chapters = await Promise.all(H.chapters.map(async (c) => ({ ...c, main: await full(c.photo), side: await full(c.extra) })));
+const alt = (id: string) => t(getPhoto(id).alt, locale);
+---
+<section class="heritage on-sand wave-top" id="story" aria-labelledby="heritage-title" data-chapter={chapter} data-view="history_view" data-view-item="heritage">
+  <div class="container h-intro">
+    <p class="eyebrow" data-reveal>{t(H.eyebrow, locale)}</p>
+    <h2 id="heritage-title" data-reveal style="--delay:80ms" set:html={t(H.title, locale)} />
+    <p class="h-lead" data-reveal style="--delay:160ms">{t(H.lead, locale)}</p>
+    <p class="h-note" data-reveal style="--delay:220ms">{t(H.note, locale)}</p>
+  </div>
+
+  <ol class="container h-chapters" role="list" data-gallery="heritage">
+    {chapters.map((c, i) => (
+      <li class:list={['h-ch', { flip: i % 2 === 1 }]}>
+        <div class="h-photos">
+          <a class="h-main media" href={c.main.href} data-lightbox data-caption={c.main.alt} data-reveal="mask" style={`--r:${c.main.ratio}`} data-track="gallery_interaction" data-track-item={c.main.id}>
+            <Photo id={c.main.id} locale={locale} sizes="(min-width: 900px) 52vw, 100vw" widths={[480, 768, 1024, 1400]} />
+          </a>
+          <a class="h-side media" href={c.side.href} data-lightbox data-caption={c.side.alt} data-reveal="mask" style={`--r:${c.side.ratio};--delay:200ms`} data-track="gallery_interaction" data-track-item={c.side.id}>
+            <Photo id={c.side.id} locale={locale} sizes="(min-width: 900px) 24vw, 58vw" widths={[320, 480, 768, 1024]} />
+          </a>
+        </div>
+        <div class="h-text">
+          <p class="h-num" aria-hidden="true"></p>
+          <p class="h-period" data-reveal>{t(H.period, locale)}</p>
+          <h3 data-reveal style="--delay:80ms">{t(c.title, locale)}</h3>
+          <p class="muted" data-reveal style="--delay:140ms">{t(c.text, locale)}</p>
+        </div>
+      </li>
+    ))}
+  </ol>
+
+  <div class="container">
+    <div class="h-compare on-dark" data-compare>
+      <div class="h-compare-head">
+        <p class="eyebrow light" data-reveal>{t(H.compare.eyebrow, locale)}</p>
+        <h3 data-reveal style="--delay:80ms" set:html={t(H.compare.title, locale)} />
+        <p data-reveal style="--delay:140ms">{t(H.compare.text, locale)}</p>
+      </div>
+      <div class="h-tabs" role="tablist" aria-label={t(H.compare.eyebrow, locale)}>
+        {H.compare.pairs.map((p, i) => (
+          <button type="button" role="tab" class="h-tab" aria-selected={i === 0 ? 'true' : 'false'} data-pair-tab={i}>{t(p.label, locale)}</button>
+        ))}
+      </div>
+      <div class="h-frame" dir="ltr">
+        {H.compare.pairs.map((p, i) => (
+          <figure class="h-pair" data-pair={i} hidden={i !== 0 ? true : undefined}>
+            <div class="h-layer h-now media"><Photo id={p.now} locale={locale} sizes="(min-width: 1200px) 1100px, 100vw" widths={[640, 960, 1400, 1920]} /></div>
+            <div class="h-layer h-then media"><Photo id={p.then} locale={locale} sizes="(min-width: 1200px) 1100px, 100vw" widths={[640, 960, 1400]} /></div>
+            <figcaption class="visually-hidden">{t(H.compare.then, locale)}: {alt(p.then)}. {t(H.compare.now, locale)}: {alt(p.now)}.</figcaption>
+          </figure>
+        ))}
+        <span class="h-label then" aria-hidden="true">{t(H.compare.then, locale)}</span>
+        <span class="h-label now" aria-hidden="true">{t(H.compare.now, locale)}</span>
+        <span class="h-handle" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l-6 6 6 6M15 6l6 6-6 6" /></svg></span>
+        <input class="h-range" type="range" min="0" max="100" value="50" aria-label={t(H.compare.control, locale)} />
+      </div>
+      <div class="h-caps">
+        {H.compare.pairs.map((p, i) => (
+          <p class="h-cap" data-pair-cap={i} hidden={i !== 0 ? true : undefined}>
+            <span><strong>{t(H.compare.then, locale)}</strong> {alt(p.then)}</span>
+            <span><strong>{t(H.compare.now, locale)}</strong> {alt(p.now)}</span>
+          </p>
+        ))}
+      </div>
+    </div>
+    <p class="h-more" data-reveal><a class="link-arrow" href={href(locale, '/gallery/heritage')} data-track="gallery_open" data-track-location="home_heritage">{t(H.more, locale)}<Icon name="arrow" /></a></p>
+  </div>
+</section>
+
+<script>
+  // Then/today slider: a native range input (keyboard, mouse and touch) drives --pos.
+  // On first view it sweeps from the past towards the present once, unless motion is reduced.
+  for (const c of document.querySelectorAll<HTMLElement>('[data-compare]')) {
+    const range = c.querySelector<HTMLInputElement>('.h-range')!;
+    const set = (v: number) => c.style.setProperty('--pos', `${v}%`);
+    range.addEventListener('input', () => set(+range.value));
+    const tabs = [...c.querySelectorAll<HTMLButtonElement>('[data-pair-tab]')];
+    tabs.forEach((tab, i) => tab.addEventListener('click', () => {
+      c.querySelectorAll<HTMLElement>('[data-pair]').forEach((f) => (f.hidden = f.dataset.pair !== String(i)));
+      c.querySelectorAll<HTMLElement>('[data-pair-cap]').forEach((f) => (f.hidden = f.dataset.pairCap !== String(i)));
+      tabs.forEach((x, j) => x.setAttribute('aria-selected', String(j === i)));
+      range.value = '50'; set(50);
+    }));
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      set(88);
+      new IntersectionObserver((entries, io) => {
+        if (!entries[0].isIntersecting) return;
+        io.disconnect();
+        c.classList.add('sweep'); set(50);
+        setTimeout(() => c.classList.remove('sweep'), 1600);
+      }, { threshold: 0.45 }).observe(c.querySelector('.h-frame')!);
+    }
+  }
+</script>
+
+<style>
+  .heritage { padding-block: var(--section); overflow: hidden; }
+  .h-intro { max-width: 52rem; text-align: center; display: grid; justify-items: center; gap: var(--s-4); margin-bottom: var(--s-9); }
+  .h-intro h2 { font-size: var(--fs-h2); }
+  .h-lead { font-family: var(--font-display); font-size: clamp(1.35rem, 1.1rem + 0.9vw, 1.85rem); line-height: 1.4; }
+  :global(html[lang='ar']) .h-lead { font-family: var(--font-display-ar); font-size: 1.3rem; line-height: 1.8; }
+  .h-note { font-size: var(--fs-small); color: var(--text-muted); max-width: 36rem; }
+
+  /* Chapters: a thin "tide line" runs down the middle on desktop; numbers follow a CSS counter. */
+  .h-chapters { counter-reset: ch; display: grid; gap: clamp(4rem, 2rem + 7vw, 9rem); position: relative; list-style: none; }
+  .h-ch { counter-increment: ch; display: grid; gap: var(--s-6); align-items: center; position: relative; }
+  .h-photos { position: relative; padding-bottom: 18%; }
+  .h-main { display: block; aspect-ratio: var(--r); box-shadow: 0 30px 60px -30px rgb(var(--shade) / 0.45); }
+  .h-side { position: absolute; inset-inline-end: -4%; bottom: 0; width: 46%; aspect-ratio: var(--r); border: 8px solid var(--shell); box-shadow: 0 20px 40px -20px rgb(var(--shade) / 0.5); }
+  .h-main :global(img), .h-side :global(img) { transition: transform 1.4s var(--ease); }
+  @media (hover: hover) { .h-main:hover :global(img), .h-side:hover :global(img) { transform: scale(1.03); } }
+  .h-text { display: grid; gap: var(--s-3); max-width: 30rem; }
+  .h-num::before { content: counter(ch, decimal-leading-zero); font-family: var(--font-display); font-size: clamp(3rem, 2rem + 3vw, 5rem); line-height: 1; color: var(--accent-warm); font-style: italic; }
+  .h-period { font-size: var(--fs-eyebrow); letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-muted); }
+  :global(html[lang='ar']) .h-period { letter-spacing: 0; font-size: 0.875rem; }
+  .h-text h3 { font-size: var(--fs-h3); }
+  @media (min-width: 900px) {
+    .h-chapters::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 50%; width: 1px; background: linear-gradient(to bottom, transparent, var(--accent-fill) 8%, var(--accent-fill) 92%, transparent); opacity: 0.5; }
+    .h-ch { grid-template-columns: 1.25fr 1fr; gap: var(--s-9); }
+    .h-ch::before { content: ''; position: absolute; inset-inline-start: 50%; top: 50%; width: 13px; height: 13px; margin-inline-start: -6px; border-radius: 50%; background: var(--accent-fill); box-shadow: 0 0 0 6px var(--section-bg), 0 0 0 7px rgb(16 172 235 / 0.45); }
+    .h-ch.flip { grid-template-columns: 1fr 1.25fr; }
+    .h-ch.flip .h-photos { order: 2; }
+    .h-ch.flip .h-side { inset-inline-end: auto; inset-inline-start: -4%; }
+    .h-ch.flip .h-text { justify-self: end; }
+  }
+
+  /* Then / today */
+  .h-compare { --pos: 50%; margin-top: clamp(5rem, 3rem + 6vw, 9rem); padding: clamp(1.5rem, 1rem + 3vw, 4rem); background: var(--ocean); display: grid; gap: var(--s-5); }
+  .h-compare-head { display: grid; gap: var(--s-3); max-width: 40rem; }
+  .h-compare-head h3 { font-size: var(--fs-h2); }
+  .h-compare-head p:last-child { color: var(--text-inverse-muted); }
+  .h-tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+  .h-tab { font: inherit; font-size: var(--fs-small); padding: 0.55rem 1rem; border-radius: 999px; border: 1px solid var(--line-light); background: transparent; color: var(--text-inverse-muted); cursor: pointer; transition: background var(--t-fast), color var(--t-fast); }
+  .h-tab[aria-selected='true'] { background: var(--coral-blue); border-color: var(--coral-blue); color: var(--abyss); }
+  .h-tab:focus-visible { outline: 2px solid var(--aqua); outline-offset: 2px; }
+  .h-frame { position: relative; aspect-ratio: 3 / 2; overflow: hidden; background: var(--abyss); touch-action: pan-y; }
+  .h-pair, .h-layer { position: absolute; inset: 0; margin: 0; }
+  .h-then { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+  .sweep .h-then { transition: clip-path 1.5s var(--ease); }
+  .sweep .h-handle { transition: left 1.5s var(--ease); }
+  .h-handle { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; display: grid; place-items: center; }
+  .h-handle::before { content: ''; position: absolute; width: 52px; height: 52px; border-radius: 50%; background: var(--coral-blue); box-shadow: 0 8px 24px rgb(0 0 0 / 0.35); }
+  /* max-width: none — the handle line is 2px wide, and the global img/svg max-width would squash the icon. */
+  .h-handle svg { position: relative; z-index: 1; width: 24px; height: 24px; max-width: none; color: var(--abyss); }
+  .h-label { position: absolute; top: var(--s-4); padding: 0.35rem 0.8rem; font-size: var(--fs-eyebrow); letter-spacing: 0.16em; text-transform: uppercase; background: rgb(11 31 44 / 0.6); color: #fff; pointer-events: none; }
+  .h-label.then { left: var(--s-4); }
+  .h-label.now { right: var(--s-4); }
+  .h-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+  .h-frame:has(.h-range:focus-visible) { outline: 3px solid var(--aqua); outline-offset: 3px; }
+  .h-caps { color: var(--text-inverse-muted); font-size: var(--fs-small); }
+  .h-cap { display: grid; gap: var(--s-2); }
+  .h-cap strong { color: #fff; font-weight: 600; margin-inline-end: 0.4em; }
+  .h-more { margin-top: var(--s-6); text-align: center; }
+  @media (min-width: 900px) { .h-cap { grid-template-columns: 1fr 1fr; gap: var(--s-6); } }
+
+  /* Phones: one column, photos first and large; the side photo tucks under the main one. */
+  @media (max-width: 899px) {
+    .h-intro { text-align: start; justify-items: start; margin-bottom: var(--s-8); }
+    .h-photos { padding-bottom: 22%; margin-inline-end: 4%; }
+    .h-side { width: 52%; border-width: 6px; inset-inline-end: -4%; }
+    .h-num::before { font-size: 2.6rem; }
+    .h-frame { aspect-ratio: 4 / 3; }
+    .h-handle::before { width: 46px; height: 46px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .sweep .h-then, .sweep .h-handle { transition: none; } }
+</style>

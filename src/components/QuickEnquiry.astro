@@ -1,0 +1,76 @@
+---
+// Hero availability bar. There is no live booking engine, so this does not
+// pretend to search inventory: it carries dates and guests into the
+// reservation enquiry form, where the team confirms availability.
+import { href, type Locale } from '../i18n';
+import { useUI } from '../i18n/ui';
+import Icon from './Icon.astro';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const ui = useUI(locale);
+const f = ui.form;
+---
+<form class="qe" action={href(locale, '/reservations')} method="get" data-quick-enquiry>
+  <div class="qe-field">
+    <label for="qe-in">{f.checkIn}</label>
+    <input class="qe-input" id="qe-in" name="checkIn" type="date" data-min-today />
+  </div>
+  <div class="qe-field">
+    <label for="qe-out">{f.checkOut}</label>
+    <input class="qe-input" id="qe-out" name="checkOut" type="date" data-min-today />
+  </div>
+  <div class="qe-field">
+    <label for="qe-adults">{f.adults}</label>
+    <select class="qe-input" id="qe-adults" name="adults">
+      {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option value={n} selected={n === 2}>{n}</option>)}
+    </select>
+  </div>
+  <div class="qe-field">
+    <label for="qe-children">{f.children}</label>
+    <select class="qe-input" id="qe-children" name="children">
+      {[0, 1, 2, 3, 4].map((n) => <option value={n}>{n}</option>)}
+    </select>
+  </div>
+  <button class="btn qe-submit" type="submit" data-track="availability_check" data-track-location="hero">
+    <Icon name="calendar" />{ui.checkAvailability}
+  </button>
+</form>
+<script>
+  // Local calendar date (toISOString is UTC and can be a day off near midnight).
+  const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const today = iso(new Date());
+  const form = document.querySelector<HTMLFormElement>('[data-quick-enquiry]');
+  form?.querySelectorAll<HTMLInputElement>('[data-min-today]').forEach((i) => (i.min = today));
+  const cin = form?.querySelector<HTMLInputElement>('[name=checkIn]');
+  const cout = form?.querySelector<HTMLInputElement>('[name=checkOut]');
+  cin?.addEventListener('change', () => {
+    if (!cin.value || !cout) return;
+    const next = new Date(cin.value + 'T12:00'); next.setDate(next.getDate() + 1);
+    cout.min = iso(next);
+    if (!cout.value || cout.value <= cin.value) cout.value = cout.min;
+  });
+  form?.addEventListener('submit', () => {
+    // Drop empty fields so the enquiry form URL stays clean.
+    form.querySelectorAll<HTMLInputElement>('input').forEach((i) => { if (!i.value) i.disabled = true; });
+  });
+  // Re-enable after back/forward cache restores the page.
+  addEventListener('pageshow', () => form?.querySelectorAll<HTMLInputElement>('input').forEach((i) => (i.disabled = false)));
+</script>
+<style>
+  .qe {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px;
+    background: rgb(255 255 255 / 0.25); border: 1px solid rgb(255 255 255 / 0.25);
+    color: var(--abyss);
+  }
+  .qe-field { display: grid; gap: 0.15rem; padding: 0.7rem 1rem; background: var(--shell); }
+  .qe-field label { font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--stone); }
+  :global(html[lang='ar']) .qe-field label { letter-spacing: 0; font-size: 0.8125rem; }
+  .qe-input { border: 0; background: transparent; padding: 0.15rem 0; min-height: 32px; font-size: 1rem; font-weight: 500; width: 100%; }
+  .qe-input:focus { outline: none; }
+  .qe-field:focus-within { box-shadow: inset 0 -2px 0 var(--accent-fill); }
+  .qe-submit { grid-column: 1 / -1; min-height: 56px; border-radius: 0; }
+  @media (min-width: 900px) {
+    .qe { grid-template-columns: 1.2fr 1.2fr 0.8fr 0.8fr auto; }
+    .qe-submit { grid-column: auto; padding-inline: 2rem; }
+  }
+</style>

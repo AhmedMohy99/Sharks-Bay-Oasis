@@ -1,0 +1,23 @@
+---
+import { href, type Locale } from '../i18n';
+import { useUI } from '../i18n/ui';
+interface Props { locale: Locale; items: { label: string; path?: string }[]; light?: boolean }
+const { locale, items, light = false } = Astro.props;
+const ui = useUI(locale);
+const all = [{ label: ui.home, path: '/' }, ...items];
+---
+<nav aria-label={ui.breadcrumb} class:list={['crumbs', { light }]}>
+  <ol role="list">
+    {all.map((c, i) => (
+      <li>{c.path && i < all.length - 1 ? <a href={href(locale, c.path)}>{c.label}</a> : <span aria-current="page">{c.label}</span>}</li>
+    ))}
+  </ol>
+</nav>
+<style>
+  .crumbs ol { display: flex; flex-wrap: wrap; gap: 0.25rem 0.6rem; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); }
+  :global(html[lang='ar']) .crumbs ol { letter-spacing: 0; font-size: 0.8125rem; }
+  .crumbs li + li::before { content: '/'; margin-inline-end: 0.6rem; opacity: 0.5; }
+  .crumbs a { text-decoration: none; }
+  .crumbs a:hover { text-decoration: underline; }
+  .light ol { color: rgb(255 255 255 / 0.8); }
+</style>

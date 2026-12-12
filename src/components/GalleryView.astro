@@ -1,0 +1,106 @@
+---
+// Shared view for /gallery, /gallery/<category> and /gallery/videos.
+import Base from '../layouts/Base.astro';
+import PageHero from './PageHero.astro';
+import GalleryGrid from './GalleryGrid.astro';
+import Lightbox from './Lightbox.astro';
+import VideoCard from './VideoCard.astro';
+import { href, t, type Locale } from '../i18n';
+import { useUI } from '../i18n/ui';
+import { galleryCategories, videos } from '../content/gallery';
+import { photoMeta } from '../content/photos';
+import { breadcrumbSchema } from '../lib/schema';
+
+interface Props { locale: Locale; category?: string }
+const { locale, category } = Astro.props;
+const ui = useUI(locale);
+const ar = locale === 'ar';
+const cat = galleryCategories.find((c) => c.slug === category);
+const isVideos = category === 'videos';
+// Every photo is rendered; on a category route the others are hidden so the
+// tabs can filter in place without a page load.
+const allIds = Object.entries(photoMeta).filter(([, m]) => !m.hidden).map(([k]) => k);
+const ids = allIds.filter((k) => !cat || photoMeta[k].category === cat.slug);
+const name = isVideos ? ui.videos : cat ? t(cat.name, locale) : ui.gallery;
+const title = category ? `${name} — ${ui.gallery}` : ui.gallery;
+const description = ar
+  ? `${category ? name + ' — ' : ''}صور حقيقية من شاركس باي أواسيس: الشاطئ والمسابح والحدائق والشقق والغوص في خليج القرش، شرم الشيخ.`
+  : `${category ? name + ' photos' : 'Photos and videos'} from Shark’s Bay Oasis — the beach, pools, apartments and reef at Shark’s Bay, Sharm El Sheikh.`;
+const tabs = [{ slug: '', label: ui.allPhotos }, ...galleryCategories.map((c) => ({ slug: c.slug, label: t(c.name, locale) })), { slug: 'videos', label: ui.videos }];
+const crumbs = category ? [{ label: ui.gallery, path: '/gallery' }, { label: name }] : [{ label: ui.gallery }];
+---
+<Base locale={locale} title={title} description={description} ogImage={ids[0] ?? 'resort/pool-bridge-sea'}
+  schema={[breadcrumbSchema(locale, [{ name: ui.home, path: '/' }, { name: ui.gallery, path: '/gallery' }, ...(category ? [{ name, path: `/gallery/${category}` }] : [])])]}>
+  <PageHero locale={locale} crumbs={crumbs} eyebrow={ui.gallery}
+    title={category ? name : ar ? 'المنتجع <em>بعدستنا</em>' : 'The resort, <em>in pictures</em>'}
+    lead={!category ? (ar ? 'صور حقيقية من شاركس باي أواسيس — الشاطئ والمسابح والحدائق والشقق والشعاب المرجانية.' : 'Real photographs of Shark’s Bay Oasis — the beach, pools, gardens, apartments and the reef offshore.') : undefined} />
+
+  <nav class="tabs container" aria-label={ui.gallery}>
+    <ul role="list">
+      {tabs.map((tab) => {
+        const active = (tab.slug || undefined) === category;
+        return <li><a href={href(locale, tab.slug ? `/gallery/${tab.slug}` : '/gallery')} aria-current={active ? 'page' : undefined} data-filter={tab.slug === 'videos' ? undefined : tab.slug}>{tab.label}</a></li>;
+      })}
+    </ul>
+  </nav>
+
+  <section class="section tight">
+    <div class="container">
+      {isVideos ? (
+        <div class="vids">{videos.map((v) => <VideoCard id={v.id} title={t(v.title, locale)} locale={locale} />)}</div>
+      ) : (
+        <>
+          <p class="count small muted" aria-live="polite"><span data-count>{ids.length}</span> {ui.photos}</p>
+          <GalleryGrid ids={allIds} locale={locale} group="gallery" filter={cat?.slug} />
+        </>
+      )}
+    </div>
+  </section>
+  {!isVideos && <Lightbox locale={locale} />}
+</Base>
+
+<script>
+  // In-page filtering: same URLs as the category pages, no reload.
+  const grid = document.querySelector<HTMLElement>('[data-gallery="gallery"]');
+  const tabs = [...document.querySelectorAll<HTMLAnchorElement>('.tabs a[data-filter]')];
+  const count = document.querySelector('[data-count]');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (grid && tabs.length) {
+    const items = [...grid.children] as HTMLElement[];
+    const apply = (slug: string, animate = true) => {
+      tabs.forEach((t) => (t.dataset.filter === slug ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current')));
+      const show = (el: HTMLElement) => !slug || el.dataset.category === slug;
+      const swap = () => {
+        items.forEach((el) => { el.hidden = !show(el); el.classList.remove('is-leaving'); });
+        if (count) count.textContent = String(items.filter(show).length);
+      };
+      if (!animate || reduce) return swap();
+      const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+      if (doc.startViewTransition) { doc.startViewTransition(swap); return; }
+      items.forEach((el) => { if (!el.hidden && !show(el)) el.classList.add('is-leaving'); });
+      setTimeout(swap, 280);
+    };
+    tabs.forEach((tab) => tab.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      if (tab.getAttribute('aria-current') === 'page') return;
+      history.pushState({ filter: tab.dataset.filter }, '', tab.href);
+      apply(tab.dataset.filter ?? '');
+      tab.scrollIntoView({ block: 'nearest', inline: 'center', behavior: reduce ? 'auto' : 'smooth' });
+    }));
+    addEventListener('popstate', (e) => apply((e.state && e.state.filter) ?? (tabs.find((t) => t.href === location.href)?.dataset.filter ?? ''), false));
+  }
+</script>
+
+<style>
+  .tabs { position: sticky; top: var(--header-h); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tabs ul { display: flex; gap: var(--s-5); overflow-x: auto; scrollbar-width: none; }
+  .tabs a { display: inline-flex; align-items: center; min-height: 52px; white-space: nowrap; text-decoration: none; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); border-bottom: 2px solid transparent; }
+  :global(html[lang='ar']) .tabs a { letter-spacing: 0; font-size: 0.9375rem; }
+  .tabs a:hover { color: var(--accent); }
+  .tabs a[aria-current='page'] { color: var(--abyss); border-color: var(--accent-fill); }
+  .count { margin-bottom: var(--s-4); }
+  .vids { display: grid; gap: var(--s-6); }
+  @media (min-width: 700px) { .vids { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1100px) { .vids { grid-template-columns: repeat(3, 1fr); } }
+</style>

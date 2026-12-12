@@ -1,0 +1,41 @@
+---
+// Sticky action bar for phones: call, email (or WhatsApp once confirmed), enquire.
+// Appears after the visitor scrolls past the first screen; hidden near the footer.
+import { href, type Locale } from '../i18n';
+import { useUI } from '../i18n/ui';
+import { site } from '../content/site';
+import Icon from './Icon.astro';
+
+interface Props { locale: Locale; enquireHref?: string }
+const { locale, enquireHref } = Astro.props;
+const ui = useUI(locale);
+const wa = site.contact.whatsapp;
+---
+<div class="mobile-bar" data-mobile-bar aria-label={ui.reservations} role="region">
+  <a href={`tel:${site.contact.phone.tel}`} class="mb-icon" data-track="phone_click" data-track-location="mobile_bar"><Icon name="phone" /><span>{ui.callUs}</span></a>
+  {wa ? (
+    <a href={`https://wa.me/${wa}`} class="mb-icon" target="_blank" rel="noopener" data-track="whatsapp_click" data-track-location="mobile_bar"><Icon name="whatsapp" /><span>WhatsApp</span></a>
+  ) : (
+    <>
+      <a href={`mailto:${site.contact.email}`} class="mb-icon" data-track="email_click" data-track-location="mobile_bar" data-cms-wa-alt><Icon name="mail" /><span>{ui.emailUs}</span></a>
+      {/* shown by the edge content layer when a WhatsApp number is set in Admin → Website content */}
+      <a hidden href="#" class="mb-icon" target="_blank" rel="noopener" data-cms-wa data-track="whatsapp_click" data-track-location="mobile_bar"><Icon name="whatsapp" /><span>WhatsApp</span></a>
+    </>
+  )}
+  <a href={enquireHref ?? href(locale, '/reservations')} class="btn mb-cta" data-track="booking_cta" data-track-location="mobile_bar">{ui.checkAvailability}</a>
+</div>
+<style>
+  .mobile-bar {
+    position: fixed; inset-inline: 0; bottom: 0; z-index: 40;
+    display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 0.25rem;
+    padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+    background: rgb(var(--ivory-rgb) / 0.97); border-top: 1px solid var(--line);
+    transform: translateY(110%); transition: transform var(--t-med) var(--ease);
+  }
+  .mobile-bar.is-visible { transform: none; }
+  .mb-icon { display: grid; justify-items: center; gap: 2px; min-width: 60px; min-height: 48px; padding: 4px 6px; font-size: 0.6875rem; font-weight: 600; text-decoration: none; color: var(--accent); }
+  .mb-icon[hidden] { display: none; }
+  .mb-icon :global(svg) { width: 20px; height: 20px; }
+  .mb-cta { min-height: 48px; font-size: 0.75rem; padding-inline: 0.75rem; }
+  @media (min-width: 900px) { .mobile-bar { display: none; } }
+</style>

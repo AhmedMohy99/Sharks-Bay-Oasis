@@ -1,0 +1,35 @@
+---
+// Art-directed full-bleed photo: one crop for portrait screens, another for
+// landscape. For an above-the-fold hero, pass the same spec to Base's
+// `preloadArt` so the browser starts the download before parsing the body.
+import { artSources, PORTRAIT, type ArtSpec } from '../lib/art';
+import { t, type Locale } from '../i18n';
+
+interface Props extends ArtSpec {
+  locale: Locale;
+  priority?: boolean;
+  decorative?: boolean;
+  /** object-position overrides. */
+  wideFocus?: string;
+  tallFocus?: string;
+}
+const { wide, tall, heightVh, locale, priority = false, decorative = true, wideFocus, tallFocus } = Astro.props;
+const s = await artSources({ wide, tall, heightVh });
+const W = s.wide.photo;
+const T = s.tall?.photo ?? W;
+---
+<picture class="art">
+  {s.tall && <source media={PORTRAIT} type="image/avif" srcset={s.tall.avif} sizes={s.tall.sizes} />}
+  {s.tall && <source media={PORTRAIT} type="image/webp" srcset={s.tall.webp} sizes={s.tall.sizes} />}
+  <source type="image/avif" srcset={s.wide.avif} sizes={s.wide.sizes} />
+  <source type="image/webp" srcset={s.wide.webp} sizes={s.wide.sizes} />
+  <img src={s.fallback} width={W.src.width} height={W.src.height} alt={decorative ? '' : t(W.alt, locale)}
+    loading={priority ? 'eager' : 'lazy'} decoding={priority ? 'sync' : 'async'} fetchpriority={priority ? 'high' : 'auto'}
+    style={`--focus-wide:${wideFocus ?? W.focus ?? '50% 50%'};--focus-tall:${tallFocus ?? T.focus ?? '50% 50%'}`} />
+</picture>
+{W.credit && <small class="photo-credit art-credit" data-no-cms>{W.credit.text} · <span class="nw">{W.credit.license}</span></small>}
+<style>
+  .art, .art img { display: block; width: 100%; height: 100%; }
+  .art img { object-fit: cover; object-position: var(--focus-wide); }
+  @media (max-aspect-ratio: 4/5) { .art img { object-position: var(--focus-tall); } }
+</style>

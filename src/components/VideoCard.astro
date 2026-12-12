@@ -1,0 +1,42 @@
+---
+// YouTube facade: a poster with a play button; the privacy-enhanced embed
+// (youtube-nocookie) loads only after the visitor presses play.
+import Icon from './Icon.astro';
+import { useUI } from '../i18n/ui';
+import type { Locale } from '../i18n';
+interface Props { id: string; title: string; locale: Locale }
+const { id, title, locale } = Astro.props;
+const ui = useUI(locale);
+---
+<figure class="vid">
+  <div class="vid-frame" data-video={id} data-title={title}>
+    <img src={`https://i.ytimg.com/vi/${id}/hqdefault.jpg`} alt="" loading="lazy" decoding="async" width="480" height="360" />
+    <button type="button" class="vid-play" data-track="video_play" data-track-item={id}>
+      <Icon name="play" /><span class="visually-hidden">{ui.playVideo}: {title}</span>
+    </button>
+  </div>
+  <figcaption>{title}</figcaption>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('[data-video]').forEach((box) => {
+    box.querySelector('button')?.addEventListener('click', () => {
+      const f = document.createElement('iframe');
+      f.src = `https://www.youtube-nocookie.com/embed/${box.dataset.video}?autoplay=1&rel=0`;
+      f.title = box.dataset.title || 'Video';
+      f.allow = 'accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture; fullscreen';
+      f.allowFullscreen = true;
+      box.replaceChildren(f);
+    }, { once: true });
+  });
+</script>
+<style>
+  .vid { display: grid; gap: var(--s-3); }
+  .vid-frame { position: relative; aspect-ratio: 16 / 9; background: var(--abyss); overflow: hidden; }
+  .vid-frame img, .vid-frame :global(iframe) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border: 0; }
+  .vid-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: rgb(var(--shade) / 0.25); transition: background var(--t-med) var(--ease); }
+  .vid-play:hover { background: rgb(var(--shade) / 0.45); }
+  .vid-play :global(svg) { width: 72px; height: 72px; padding: 22px; border-radius: 50%; background: var(--accent-fill); color: var(--abyss); transition: transform var(--t-med) var(--ease); }
+  .vid-play:hover :global(svg) { transform: scale(1.08); }
+  figcaption { font-size: var(--fs-small); color: var(--text-muted); }
+  :global(.on-dark) figcaption { color: rgb(255 255 255 / 0.7); }
+</style>

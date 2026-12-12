@@ -1,0 +1,469 @@
+---
+// Reservation / contact enquiry form. Posts JSON to /api/enquiry (Cloudflare
+// Pages Function). Shows success only when the server confirms delivery; on
+// any failure the visitor keeps their entries and gets direct alternatives.
+import Icon from './Icon.astro';
+import { href, t, type Locale } from '../i18n';
+import { useUI } from '../i18n/ui';
+import { apartments } from '../content/accommodation';
+import { dialCodes } from '../content/dial-codes';
+import { site } from '../content/site';
+import type { EnquiryKind } from '../lib/enquiry';
+
+interface Props { locale: Locale; kind?: EnquiryKind }
+const { locale, kind = 'booking' } = Astro.props;
+const ui = useUI(locale);
+const f = ui.form;
+const turnstileKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY as string | undefined;
+const id = (n: string) => `${kind}-${n}`;
+const booking = kind === 'booking';
+const ages = [f.under1, ...Array.from({ length: 17 }, (_, i) => String(i + 1))];
+const config = {
+  errors: f.errors, sending: f.sending, nights: f.nights, childAge: f.childAge, selectAge: f.selectAge, locale,
+  email: site.contact.email, apartments: Object.fromEntries(apartments.map((a) => [a.slug, t(a.name, locale)])),
+};
+const stepper = (name: 'adults' | 'children', label: string, min: number, max: number, value: number) => ({ name, label, min, max, value });
+const steppers = [stepper('adults', f.adults, 1, 12, 2), stepper('children', f.children, 0, 10, 0)];
+---
+<form class="enquiry" novalidate data-enquiry data-kind={kind} data-config={JSON.stringify(config)} action="/api/enquiry" method="post">
+  <p class="form-note" data-draft-note hidden>{f.draftRestored}</p>
+  <div class="form-status" role="alert" tabindex="-1" data-status hidden></div>
+
+  <div class="grid">
+    {booking && (
+      <fieldset class="span-2 group">
+        <legend class="group-title">{f.stay}</legend>
+        <div class="grid">
+          <div class="field">
+            <label for={id('checkIn')}>{f.checkIn} <span aria-hidden="true">*</span></label>
+            <input class="input" id={id('checkIn')} name="checkIn" type="date" required aria-describedby={id('checkIn-err')} data-min-today />
+            <p class="field-error" id={id('checkIn-err')} data-error-for="checkIn"></p>
+          </div>
+          <div class="field">
+            <label for={id('checkOut')}>{f.checkOut} <span aria-hidden="true">*</span></label>
+            <input class="input" id={id('checkOut')} name="checkOut" type="date" required aria-describedby={id('checkOut-err')} data-min-today />
+            <p class="field-error" id={id('checkOut-err')} data-error-for="checkOut"></p>
+          </div>
+          <p class="span-2 nights" data-nights aria-live="polite" hidden><Icon name="calendar" /><span></span></p>
+          {steppers.map((s) => (
+            <div class="field">
+              <label for={id(s.name)}>{s.label}{s.name === 'adults' && <span aria-hidden="true"> *</span>}</label>
+              <div class="stepper">
+                <button type="button" class="step" data-step="-1" aria-controls={id(s.name)}><span class="visually-hidden">{f.decrease}: {s.label}</span><span aria-hidden="true">−</span></button>
+                <input class="input" id={id(s.name)} name={s.name} type="number" inputmode="numeric" min={s.min} max={s.max} value={s.value} aria-describedby={s.name === 'adults' ? id('adults-err') : undefined} />
+                <button type="button" class="step" data-step="1" aria-controls={id(s.name)}><span class="visually-hidden">{f.increase}: {s.label}</span><span aria-hidden="true">+</span></button>
+              </div>
+              {s.name === 'adults' && <p class="field-error" id={id('adults-err')} data-error-for="adults"></p>}
+            </div>
+          ))}
+          <fieldset class="span-2 ages" data-ages hidden aria-describedby={`${id('ages-hint')} ${id('ages-err')}`}>
+            <legend>{f.childrenAges} <span aria-hidden="true">*</span></legend>
+            <p class="hint" id={id('ages-hint')}>{f.childrenAgesHint.split(/[—-]/)[0].trim()}</p>
+            <div class="ages-list" data-ages-list></div>
+            <template data-age-template>
+              <label class="age">
+                <span class="age-label"></span>
+                <select class="input" name="childAge">
+                  <option value="">{f.selectAge}</option>
+                  {ages.map((a, i) => <option value={String(i)}>{a}</option>)}
+                </select>
+              </label>
+            </template>
+            <input type="hidden" name="childrenAges" />
+            <p class="field-error" id={id('ages-err')} data-error-for="childrenAges"></p>
+          </fieldset>
+          <div class="field span-2">
+            <label for={id('apartment')}>{f.apartment}</label>
+            <select class="input" id={id('apartment')} name="apartment">
+              <option value="">{f.noPreference}</option>
+              {apartments.map((a) => <option value={a.slug}>{t(a.name, locale)}</option>)}
+            </select>
+          </div>
+        </div>
+      </fieldset>
+    )}
+
+    <fieldset class="span-2 group">
+      {booking && <legend class="group-title">{locale === 'ar' ? 'بياناتك' : 'Your details'}</legend>}
+      <div class="grid">
+        <div class="field span-2">
+          <label for={id('name')}>{f.name} <span aria-hidden="true">*</span></label>
+          <input class="input" id={id('name')} name="name" autocomplete="name" required maxlength="120" aria-describedby={id('name-err')} />
+          <p class="field-error" id={id('name-err')} data-error-for="name"></p>
+        </div>
+        <div class="field">
+          <label for={id('email')}>{f.email} <span aria-hidden="true">*</span></label>
+          <input class="input" id={id('email')} name="email" type="email" autocomplete="email" inputmode="email" required maxlength="160" dir="ltr" aria-describedby={id('email-err')} />
+          <p class="field-error" id={id('email-err')} data-error-for="email"></p>
+        </div>
+        <div class="field">
+          <label for={id('phoneLocal')}>{f.phone}</label>
+          <div class="phone" dir="ltr">
+            <select class="input dial" name="dialCode" aria-label={f.dialCode} data-dial autocomplete="tel-country-code">
+              <option value="">{f.otherCode}</option>
+              {dialCodes.map((d) => <option value={d.code} data-regions={d.regions.join(' ')}>{d.code} {t(d.name, locale)}</option>)}
+            </select>
+            <input class="input" id={id('phoneLocal')} name="phoneLocal" type="tel" autocomplete="tel-national" inputmode="tel" maxlength="24" aria-describedby={`${id('phone-hint')} ${id('phone-err')}`} />
+          </div>
+          <p class="hint" id={id('phone-hint')}>{f.phoneHint}</p>
+          <p class="field-error" id={id('phone-err')} data-error-for="phone"></p>
+        </div>
+        <div class="field span-2">
+          <label for={id('message')}>{f.message}</label>
+          <textarea class="input" id={id('message')} name="message" maxlength="2000" rows="4" aria-describedby={id('message-err')}></textarea>
+          <p class="field-error" id={id('message-err')} data-error-for="message"></p>
+        </div>
+      </div>
+    </fieldset>
+
+    <!-- Spam traps: hidden from people, tempting to bots. -->
+    <div class="hp" aria-hidden="true">
+      <label>Leave this field empty<input name="sbo_hp" tabindex="-1" autocomplete="off" /></label>
+    </div>
+    <input type="hidden" name="startedAt" value="" />
+    <!-- One id per enquiry, kept across retries so the server can ignore accidental resends. -->
+    <input type="hidden" name="submissionId" value="" />
+
+    <div class="field span-2 privacy-agree">
+      <label class="check">
+        <input type="checkbox" name="consent" required aria-describedby={id('consent-err')} />
+        <span>{f.consent} <a href={href(locale, '/privacy')} target="_blank">{ui.privacy}</a>.</span>
+      </label>
+      <p class="field-error" id={id('consent-err')} data-error-for="consent"></p>
+    </div>
+
+    {turnstileKey && <div class="span-2 cf-turnstile" data-sitekey={turnstileKey} data-language={locale} data-appearance="interaction-only"></div>}
+
+    <div class="span-2 submit-row">
+      <button class="btn" type="submit" data-submit><span class="spinner" aria-hidden="true"></span><span data-label>{f.submit}</span><Icon name="arrow" class="arrow" /></button>
+      {booking && <p class="small muted">{f.notBooking}</p>}
+    </div>
+  </div>
+
+  <div data-success hidden>
+    <div class="success">
+      <Icon name="check" />
+      <h2>{f.successTitle}</h2>
+      <p>{f.successBody}</p>
+      <dl class="sent" data-sent></dl>
+    </div>
+  </div>
+  <div data-failure hidden>
+    <p><strong>{f.errorTitle}</strong> {f.errorBody}</p>
+    <p class="alt">
+      <a class="btn sea" data-mailto href={`mailto:${site.contact.email}`}><Icon name="mail" />{f.emailInstead}</a>
+      <span class="small">{f.emailInsteadHint}</span>
+    </p>
+    <p class="alt-phones">
+      <a href={`tel:${site.contact.phone.tel}`} dir="ltr">{site.contact.phone.display}</a> · <a href={`tel:${site.contact.mobile.tel}`} dir="ltr">{site.contact.mobile.display}</a> · <a href={`mailto:${site.contact.email}`}>{site.contact.email}</a>
+    </p>
+  </div>
+</form>
+{turnstileKey && <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>}
+
+<script>
+  import { normalise, validate, nights, type FieldError } from '../lib/enquiry';
+  import { track } from '../scripts/analytics';
+  import { analyticsIds } from '../scripts/tracker';
+
+  type Config = { errors: Record<string, string>; sending: string; nights: Record<string, string>; childAge: string; selectAge: string; locale: 'en' | 'ar'; email: string; apartments: Record<string, string> };
+  const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const nightsLabel = (n: number, c: Config) => {
+    if (c.locale === 'ar') return n === 1 ? c.nights.one : n === 2 ? c.nights.two : `${n} ${n <= 10 ? c.nights.few : c.nights.many}`;
+    return `${n} ${n === 1 ? c.nights.one : c.nights.many}`;
+  };
+
+  document.querySelectorAll<HTMLFormElement>('[data-enquiry]').forEach((form) => {
+    const kind = form.dataset.kind!;
+    const cfg = JSON.parse(form.dataset.config!) as Config;
+    const draftKey = `sbo-enquiry-${kind}`;
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const submit = form.querySelector<HTMLButtonElement>('[data-submit]')!;
+    const label = submit.querySelector<HTMLElement>('[data-label]')!;
+    const idleLabel = label.textContent || '';
+    const field = <T extends Element = HTMLInputElement>(n: string) => form.elements.namedItem(n) as T | null;
+    const today = iso(new Date());
+    form.querySelectorAll<HTMLInputElement>('[data-min-today]').forEach((i) => (i.min = today));
+    field('startedAt')!.value = String(Date.now());
+    const newSubmissionId = () => { try { field('submissionId')!.value = crypto.randomUUID(); } catch { /* older browser: no duplicate protection */ } };
+    newSubmissionId();
+
+    /* --- Guests: steppers and one age select per child --- */
+    const clamp = (input: HTMLInputElement) => {
+      const n = Math.round(Number(input.value));
+      input.value = String(Math.min(Number(input.max), Math.max(Number(input.min), Number.isFinite(n) ? n : Number(input.min))));
+    };
+    form.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => {
+      const input = document.getElementById(b.getAttribute('aria-controls')!) as HTMLInputElement;
+      input.value = String(Number(input.value || 0) + Number(b.dataset.step));
+      clamp(input);
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }));
+    const children = field('children');
+    const agesBox = form.querySelector<HTMLElement>('[data-ages]');
+    const agesList = form.querySelector<HTMLElement>('[data-ages-list]');
+    const ageTpl = form.querySelector<HTMLTemplateElement>('[data-age-template]');
+    const agesHidden = field('childrenAges');
+    const syncAgesValue = () => { if (agesHidden && agesList) agesHidden.value = [...agesList.querySelectorAll('select')].map((s) => s.value).filter((v) => v !== '').join(', '); };
+    const renderAges = (preset: string[] = []) => {
+      if (!children || !agesBox || !agesList || !ageTpl) return;
+      const n = Number(children.value) || 0;
+      const current = [...agesList.querySelectorAll('select')].map((s) => s.value);
+      const values = preset.length ? preset : current;
+      agesList.replaceChildren(...Array.from({ length: n }, (_, i) => {
+        const node = ageTpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        node.querySelector('.age-label')!.textContent = `${cfg.childAge} ${i + 1}`;
+        const sel = node.querySelector('select')!;
+        if (values[i] !== undefined) sel.value = values[i];
+        return node;
+      }));
+      agesBox.hidden = n === 0;
+      syncAgesValue();
+    };
+    children?.addEventListener('change', () => { clamp(children); renderAges(); });
+    agesList?.addEventListener('change', syncAgesValue);
+    field('adults')?.addEventListener('change', (e) => clamp(e.target as HTMLInputElement));
+
+    /* --- Dates and nights summary --- */
+    const cin = field('checkIn');
+    const cout = field('checkOut');
+    const nightsBox = form.querySelector<HTMLElement>('[data-nights]');
+    const syncDates = () => {
+      if (cin?.value && cout) {
+        const next = new Date(cin.value + 'T12:00'); next.setDate(next.getDate() + 1);
+        cout.min = iso(next);
+      }
+      if (nightsBox) {
+        const n = nights({ checkIn: cin?.value, checkOut: cout?.value } as never);
+        nightsBox.hidden = !n;
+        if (n) nightsBox.querySelector('span')!.textContent = nightsLabel(n, cfg);
+      }
+    };
+    cin?.addEventListener('change', () => {
+      if (cin.value && cout && (!cout.value || cout.value <= cin.value)) {
+        const next = new Date(cin.value + 'T12:00'); next.setDate(next.getDate() + 1);
+        cout.value = iso(next);
+      }
+      syncDates();
+    });
+    cout?.addEventListener('change', syncDates);
+
+    /* --- Phone: preselect a likely country code from the browser language --- */
+    const dial = field<HTMLSelectElement>('dialCode');
+    const guessDial = () => {
+      if (!dial || dial.value) return;
+      const regions = navigator.languages.map((l) => l.split('-')[1]?.toUpperCase()).filter(Boolean);
+      if (cfg.locale === 'ar' && !regions.length) regions.push('EG');
+      const match = [...dial.options].find((o) => regions.some((r) => (o.dataset.regions || '').split(' ').includes(r)));
+      if (match) dial.value = match.value;
+    };
+
+    /* --- Draft (this tab only) and prefill from links like ?apartment=… --- */
+    const draftFields = ['checkIn', 'checkOut', 'adults', 'children', 'apartment', 'name', 'email', 'dialCode', 'phoneLocal', 'message', 'submissionId'];
+    let draft: Record<string, string> = {};
+    try { draft = JSON.parse(sessionStorage.getItem(draftKey) || '{}'); } catch { /* storage unavailable */ }
+    const params = new URLSearchParams(location.search);
+    const set = (key: string, v: string | null | undefined) => {
+      const el = field<HTMLInputElement | HTMLSelectElement>(key);
+      if (!el || v === null || v === undefined || v === '') return;
+      if (el instanceof HTMLSelectElement && ![...el.options].some((o) => o.value === v)) return;
+      el.value = v;
+    };
+    let restored = false;
+    for (const k of draftFields) if (draft[k]) { set(k, draft[k]); if (!['adults', 'children', 'dialCode', 'submissionId'].includes(k)) restored = true; }
+    for (const k of ['checkIn', 'checkOut', 'adults', 'children', 'apartment']) set(k, params.get(k));
+    if (cin?.value && cin.value < today) { cin.value = ''; if (cout) cout.value = ''; }
+    if (field('adults')) clamp(field('adults')!);
+    if (children) clamp(children);
+    renderAges(draft.childrenAges ? draft.childrenAges.split(',').map((s) => s.trim()) : []);
+    syncDates();
+    guessDial();
+    if (restored) form.querySelector<HTMLElement>('[data-draft-note]')!.hidden = false;
+    const saveDraft = () => {
+      const fd = new FormData(form);
+      const d: Record<string, string> = {};
+      for (const k of draftFields) d[k] = String(fd.get(k) ?? '');
+      d.childrenAges = String(fd.get('childrenAges') ?? '');
+      try { sessionStorage.setItem(draftKey, JSON.stringify(d)); } catch { /* storage unavailable */ }
+    };
+    form.addEventListener('input', saveDraft);
+    form.addEventListener('change', saveDraft);
+
+    let started = false;
+    form.addEventListener('focusin', () => {
+      if (started) return;
+      started = true;
+      track(kind === 'booking' ? 'reservation_form_start' : 'contact_form_start');
+    });
+
+    const data = () => {
+      const fd = new FormData(form);
+      const obj: Record<string, unknown> = Object.fromEntries([...fd.entries()].filter(([k]) => !['childAge', 'dialCode', 'phoneLocal'].includes(k)));
+      const local = String(fd.get('phoneLocal') ?? '').trim();
+      obj.phone = local ? (local.startsWith('+') || local.startsWith('00') ? local : `${fd.get('dialCode') || ''} ${local}`.trim()) : '';
+      obj.consent = fd.get('consent') === 'on';
+      obj.kind = kind;
+      obj.locale = cfg.locale;
+      return obj;
+    };
+    const showErrors = (errors: FieldError[]) => {
+      form.querySelectorAll<HTMLElement>('[data-error-for]').forEach((p) => {
+        const name = p.dataset.errorFor as FieldError;
+        const bad = errors.includes(name);
+        p.textContent = bad ? cfg.errors[name] : '';
+        const target = name === 'phone' ? field('phoneLocal') : name === 'childrenAges' ? agesBox : field<HTMLElement>(name);
+        target?.setAttribute('aria-invalid', String(bad));
+        if (name === 'childrenAges') agesList?.querySelectorAll('select').forEach((s) => s.setAttribute('aria-invalid', String(bad && !s.value)));
+      });
+    };
+    const focusFirst = (errors: FieldError[]) => {
+      const first = errors[0];
+      const el = first === 'phone' ? field('phoneLocal') : first === 'childrenAges' ? [...(agesList?.querySelectorAll('select') ?? [])].find((sel) => !sel.value) ?? agesList?.querySelector('select') : field<HTMLElement>(first);
+      (el as HTMLElement | null)?.focus();
+    };
+    // Re-validate as the visitor fixes things, once they have tried to submit.
+    let attempted = false;
+    form.addEventListener('change', () => { if (attempted) showErrors(validate(normalise(data()), today)); });
+
+    const mailto = (payload: Record<string, unknown>) => {
+      const e = normalise(payload);
+      const n = nights(e);
+      const lines = [
+        e.checkIn && `Arrival: ${e.checkIn}`, e.checkOut && `Departure: ${e.checkOut}${n ? ` (${n} nights)` : ''}`,
+        e.adults !== undefined && `Adults: ${e.adults}`, e.children ? `Children: ${e.children} (ages ${e.childrenAges ?? '-'})` : '',
+        e.apartment && `Preferred apartment: ${cfg.apartments[e.apartment] ?? e.apartment}`,
+        `Name: ${e.name}`, `Email: ${e.email}`, e.phone && `Phone: ${e.phone}`, e.message && `\n${e.message}`,
+      ].filter(Boolean).join('\n');
+      const subject = kind === 'booking' ? `Reservation enquiry${e.checkIn ? `: ${e.checkIn} → ${e.checkOut}` : ''}` : 'Website enquiry';
+      return `mailto:${cfg.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.slice(0, 1800))}`;
+    };
+
+    let busy = false;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (busy) return; // no duplicate submissions
+      attempted = true;
+      status.hidden = true;
+      syncAgesValue();
+      const payload = data();
+      const errors = validate(normalise(payload), today);
+      showErrors(errors);
+      if (errors.length) {
+        status.className = 'form-status is-error';
+        status.textContent = cfg.errors.summary;
+        status.hidden = false;
+        focusFirst(errors);
+        return;
+      }
+      busy = true;
+      submit.disabled = true;
+      form.setAttribute('aria-busy', 'true');
+      submit.classList.add('is-busy');
+      label.textContent = cfg.sending;
+      try {
+        const res = await fetch('/api/enquiry', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ ...payload, analytics: analyticsIds() ?? undefined }),
+        });
+        const body = await res.json().catch(() => ({}));
+        if (res.ok && body.ok === true) {
+          track(kind === 'booking' ? 'reservation_form_submit' : 'contact_form_submit', { item: String(payload.apartment || '') });
+          try { sessionStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
+          newSubmissionId(); // a further enquiry from this page is a new one
+          const done = form.querySelector<HTMLElement>('[data-success]')!;
+          // Echo back what was sent (dates and the reply address), so guests can spot a typo.
+          const sent = done.querySelector<HTMLElement>('[data-sent]')!;
+          const en = normalise(payload);
+          const labelOf = (name: string) => form.querySelector(`label[for="${field(name)?.id}"]`)?.firstChild?.textContent?.trim() ?? '';
+          for (const [k, v] of [[labelOf('checkIn'), en.checkIn], [labelOf('checkOut'), en.checkOut], [labelOf('email'), en.email]]) {
+            if (!k || !v) continue;
+            const row = document.createElement('div');
+            row.append(Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v }));
+            sent.append(row);
+          }
+          done.hidden = false;
+          form.replaceChildren(done);
+          const h = form.querySelector<HTMLElement>('h2')!;
+          h.setAttribute('tabindex', '-1');
+          h.focus();
+          form.scrollIntoView({ block: 'start' });
+          return;
+        }
+        if (res.status === 422 && Array.isArray(body.errors) && body.errors.length) {
+          showErrors(body.errors);
+          status.className = 'form-status is-error';
+          status.textContent = cfg.errors.summary;
+          status.hidden = false;
+          focusFirst(body.errors);
+          return;
+        }
+        throw new Error(body.error || `HTTP ${res.status}`);
+      } catch {
+        track('enquiry_form_error', { item: kind });
+        const tpl = form.querySelector<HTMLElement>('[data-failure]')!;
+        status.className = 'form-status is-error';
+        status.innerHTML = tpl.innerHTML;
+        status.querySelector<HTMLAnchorElement>('[data-mailto]')!.href = mailto(payload);
+        status.hidden = false;
+        status.focus();
+      } finally {
+        busy = false;
+        form.removeAttribute('aria-busy');
+        if (form.isConnected && submit.isConnected) { submit.disabled = false; submit.classList.remove('is-busy'); label.textContent = idleLabel; }
+      }
+    });
+  });
+</script>
+
+<style>
+  .grid { display: grid; gap: var(--s-5) var(--s-4); }
+  @media (min-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .span-2 { grid-column: 1 / -1; } }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .group { padding-bottom: var(--s-6); border-bottom: 1px solid var(--line); }
+  .group-title { font-family: var(--font-display); font-size: 1.75rem; line-height: 1.2; margin-bottom: var(--s-5); padding: 0; }
+  :global(html[lang='ar']) .group-title { font-family: var(--font-display-ar); font-weight: 600; font-size: 1.4rem; }
+  .form-note { padding: var(--s-3) var(--s-4); margin-bottom: var(--s-5); background: var(--palm-soft); color: var(--palm); font-size: var(--fs-small); border-inline-start: 3px solid var(--palm); }
+  .nights { display: flex; align-items: center; gap: 0.6rem; padding: var(--s-3) var(--s-4); background: var(--accent-tint); color: var(--abyss); font-weight: 600; border-inline-start: 3px solid var(--accent-fill); font-size: 0.9375rem; }
+  .nights :global(svg) { width: 18px; color: var(--accent); }
+  .stepper { display: grid; grid-template-columns: 50px minmax(0, 1fr) 50px; }
+  .stepper .input { text-align: center; border-radius: 0; -moz-appearance: textfield; appearance: textfield; font-weight: 600; font-size: 1.0625rem; }
+  .stepper .input::-webkit-inner-spin-button, .stepper .input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  .step { min-height: 50px; border: 1px solid var(--line); background: var(--accent-tint); font-size: 1.35rem; line-height: 1; color: var(--abyss); transition: background-color var(--t-fast); }
+  .step:hover { background: var(--coral-blue); }
+  .step:active { transform: scale(0.96); }
+  .step:first-child { border-start-start-radius: var(--radius); border-end-start-radius: var(--radius); border-inline-end: 0; }
+  .step:last-child { border-start-end-radius: var(--radius); border-end-end-radius: var(--radius); border-inline-start: 0; }
+  .ages { display: grid; gap: var(--s-3); padding: var(--s-4); background: var(--shell); border: 1px solid var(--line); }
+  .ages legend { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; float: left; width: 100%; padding: 0; margin-bottom: var(--s-1); }
+  .ages-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--s-3); }
+  .ages[aria-invalid='true'] { border-color: var(--error); }
+  .age { display: grid; gap: 0.3rem; font-size: 0.8125rem; color: var(--text-muted); }
+  .phone { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.3fr); }
+  .phone .dial { border-start-end-radius: 0; border-end-end-radius: 0; border-inline-end: 0; padding-inline: 0.6rem; font-size: 0.9375rem; }
+  .phone .input:last-child { border-start-start-radius: 0; border-end-start-radius: 0; }
+  .hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+  .check { display: flex; gap: 0.75rem; align-items: flex-start; font-weight: 400 !important; letter-spacing: 0 !important; font-size: var(--fs-small) !important; line-height: 1.6; cursor: pointer; }
+  .check input { width: 22px; height: 22px; margin-top: 1px; flex: none; accent-color: var(--accent); }
+  .submit-row { display: grid; gap: var(--s-3); justify-items: start; }
+  .submit-row .btn { min-width: 240px; }
+  .submit-row .btn[disabled] { opacity: 0.85; cursor: progress; }
+  .spinner { display: none; width: 16px; height: 16px; border: 2px solid currentColor; border-inline-end-color: transparent; border-bottom-color: transparent; border-radius: 50%; }
+  .is-busy .spinner { display: inline-block; animation: spin 0.8s linear infinite; }
+  .is-busy :global(.arrow) { display: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .form-status { padding: var(--s-4) var(--s-5); margin-bottom: var(--s-5); border-inline-start: 3px solid; font-size: 0.9375rem; display: grid; gap: var(--s-3); }
+  .form-status.is-error { background: var(--error-soft); border-color: var(--error); color: var(--error-strong); }
+  .form-status a { color: inherit; font-weight: 600; }
+  .form-status :global(.alt) { display: grid; gap: var(--s-2); justify-items: start; }
+  .form-status :global(.alt .btn) { color: #fff; text-decoration: none; }
+  .form-status :global(.alt .btn svg) { width: 18px; }
+  .success { display: grid; gap: var(--s-4); justify-items: start; padding: var(--s-7) var(--s-6); background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--accent-fill); }
+  .success :global(svg) { width: 44px; height: 44px; padding: 10px; border-radius: 50%; color: #fff; background: var(--palm); }
+  .success h2 { font-size: var(--fs-h3); }
+  .success h2:focus { outline: none; }
+  .success p { color: var(--text-muted); max-width: 36rem; }
+  .sent { display: grid; gap: 0.25rem; font-size: var(--fs-small); }
+  .sent :global(div) { display: flex; gap: var(--s-3); }
+  .sent :global(dt) { color: var(--text-muted); min-width: 7rem; }
+</style>

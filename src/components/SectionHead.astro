@@ -1,0 +1,23 @@
+---
+// Eyebrow + display title (+ optional supporting text). `title` may contain <em>.
+interface Props { eyebrow?: string; title: string; text?: string; split?: boolean; level?: 'h1' | 'h2'; center?: boolean; id?: string }
+const { eyebrow, title, text, split = false, level = 'h2', center = false, id } = Astro.props;
+const H = level;
+---
+<div class:list={['section-head', { split, center }]}>
+  <div class="stack" style="--stack:1rem">
+    {eyebrow && <p class="eyebrow" data-reveal>{eyebrow}</p>}
+    <H id={id} data-reveal style="--delay:80ms" set:html={title} />
+  </div>
+  {(text || Astro.slots.has('default')) && (
+    <div class="head-aside" data-reveal style="--delay:160ms">
+      {text && <p class="lead">{text}</p>}
+      <slot />
+    </div>
+  )}
+</div>
+<style>
+  .center { text-align: center; justify-items: center; }
+  .center .lead { margin-inline: auto; }
+  .head-aside { display: grid; gap: var(--s-5); justify-items: start; }
+</style>

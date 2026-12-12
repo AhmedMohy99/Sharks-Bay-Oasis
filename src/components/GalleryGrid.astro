@@ -1,0 +1,64 @@
+---
+// Photo collections. Each tile links to its full-size image so it works
+// without JavaScript; with JS the Lightbox opens in place.
+//  - grid: editorial grid in reading order; panoramas span two columns
+//  - film: horizontal filmstrip at natural aspect ratios (homepage)
+//  - strip: swipeable 4:3 strip
+import { getImage } from 'astro:assets';
+import Photo from './Photo.astro';
+import Icon from './Icon.astro';
+import { getPhoto } from '../lib/photos';
+import { t, type Locale } from '../i18n';
+interface Props { ids: string[]; locale: Locale; group: string; variant?: 'grid' | 'film' | 'strip'; railId?: string; /** Only this category is shown; the rest stay in the DOM, hidden, for in-page filtering. */ filter?: string }
+const { ids, locale, group, variant = 'grid', railId, filter } = Astro.props;
+const items = await Promise.all(ids.map(async (id) => {
+  const p = getPhoto(id);
+  const full = await getImage({ src: p.src, width: Math.min(p.src.width, 2400), format: 'webp', quality: 84 });
+  const ratio = p.src.width / p.src.height;
+  const alt = t(p.alt, locale);
+  // Licensed photos carry their credit into the lightbox caption too.
+  const caption = p.credit ? `${alt} · Photo: ${p.credit.text}, ${p.credit.license}` : alt;
+  return { id, alt, caption, full: full.src, category: p.category, ratio, wide: ratio > 2 };
+}));
+// The first visible tile of a page-level grid is usually the LCP element: load it eagerly.
+const firstVisible = variant === 'grid' ? items.findIndex((it) => !filter || it.category === filter) : -1;
+const sizes = {
+  grid: '(min-width: 1100px) 33vw, (min-width: 600px) 50vw, 100vw',
+  film: '(min-width: 900px) 40vw, 80vw',
+  strip: '(min-width: 900px) 33vw, 80vw',
+}[variant];
+---
+<ul class:list={['gallery', variant, { rail: variant !== 'grid' }]} role="list" data-gallery={group} id={railId} data-rail={variant !== 'grid' ? '' : undefined}>
+  {items.map((it, i) => (
+    <li class:list={['g-item', { wide: it.wide }]} data-category={it.category} hidden={filter && it.category !== filter ? true : undefined} style={variant === 'film' ? `--r:${it.ratio.toFixed(3)}` : undefined}>
+      <a href={it.full} class="g-link media zoom zoom-parent" data-lightbox data-caption={it.caption} data-track="gallery_interaction" data-track-item={it.id}>
+        <Photo id={it.id} locale={locale} priority={i === firstVisible && group === 'gallery'} sizes={it.wide && variant === 'grid' ? '(min-width: 1100px) 66vw, 100vw' : sizes} widths={[400, 640, 900, 1400]} />
+        <span class="g-cap" aria-hidden="true"><span>{it.alt}</span><Icon name="expand" /></span>
+      </a>
+    </li>
+  ))}
+</ul>
+<style>
+  .g-link { display: block; position: relative; height: 100%; }
+  .grid { display: grid; gap: var(--s-3); grid-auto-flow: row dense; }
+  @media (min-width: 600px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1100px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .grid .g-link { aspect-ratio: 3 / 2; }
+  @media (min-width: 600px) {
+    .grid .wide { grid-column: span 2; }
+    .grid .wide .g-link { aspect-ratio: 3 / 1; }
+  }
+  .grid .g-item { transition: opacity 0.45s var(--ease), transform 0.6s var(--ease); }
+  .grid .g-item.is-leaving { opacity: 0; transform: scale(0.97); }
+  .grid .g-item[hidden] { display: none; }
+
+  .film { grid-auto-columns: auto; gap: var(--s-3); }
+  .film .g-item { height: clamp(240px, 34vw, 440px); aspect-ratio: var(--r); }
+  .strip { grid-auto-columns: min(80%, 420px); gap: var(--s-3); padding-inline: 0; scroll-padding-inline: 0; }
+  .strip .g-link { aspect-ratio: 4 / 3; }
+
+  .g-cap { position: absolute; inset: auto 0 0 0; z-index: 1; display: flex; align-items: end; justify-content: space-between; gap: var(--s-3); padding: var(--s-6) var(--s-4) var(--s-4); color: #fff; font-size: 0.8125rem; line-height: 1.4; background: linear-gradient(to top, rgb(var(--shade) / 0.7), transparent); opacity: 0; transform: translateY(8px); transition: opacity var(--t-med) var(--ease), transform var(--t-med) var(--ease); }
+  .g-cap :global(svg) { width: 18px; flex: none; }
+  .g-link:hover .g-cap, .g-link:focus-visible .g-cap { opacity: 1; transform: none; }
+  @media (hover: none) { .g-cap { opacity: 1; transform: none; background: none; padding: 0; inset: auto 10px 10px auto; } .g-cap span { display: none; } .g-cap :global(svg) { width: 34px; height: 34px; padding: 8px; background: var(--coral-blue); color: var(--abyss); } }
+</style>

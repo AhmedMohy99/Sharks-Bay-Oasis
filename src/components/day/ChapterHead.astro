@@ -1,0 +1,27 @@
+---
+// Chapter label: "02 —— Sunrise · 05:35". The time is the capture time of the chapter's lead
+// photograph (src/content/day.ts → shotAt), not a promise about the visitor's day.
+import { t, type Locale } from '../../i18n';
+import { chapters, type ChapterId } from '../../content/day';
+
+interface Props { id: ChapterId; locale: Locale; time?: string; light?: boolean }
+const { id, locale, time, light = false } = Astro.props;
+const c = chapters.find((x) => x.id === id)!;
+---
+<p class:list={['ch-head', { light }]} data-reveal>
+  <span class="ch-num">{c.num}</span>
+  <span class="ch-rule" aria-hidden="true"></span>
+  <span class="ch-name">{t(c.name, locale)}</span>
+  {time && <span class="ch-time" dir="ltr">{time}</span>}
+</p>
+<style>
+  .ch-head { display: flex; align-items: center; gap: var(--s-3); font-size: var(--fs-eyebrow); font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--text); }
+  :global(html[lang='ar']) .ch-head { letter-spacing: 0; font-size: 0.9375rem; }
+  .ch-num { font-family: var(--font-display); font-size: 1.25rem; letter-spacing: 0; color: var(--accent); }
+  .ch-rule { width: clamp(2rem, 1rem + 3vw, 4rem); height: 1px; background: currentColor; opacity: 0.35; }
+  .ch-time { font-family: var(--font-display); font-size: 1.0625rem; letter-spacing: 0.04em; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .ch-time::before { content: '·'; margin-inline-end: var(--s-3); }
+  .ch-head.light { color: #fff; }
+  .ch-head.light .ch-num { color: var(--coral-blue); }
+  .ch-head.light .ch-time { color: rgb(255 255 255 / 0.7); }
+</style>

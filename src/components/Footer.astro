@@ -1,0 +1,90 @@
+---
+import { href, t, type Locale } from '../i18n';
+import { useUI } from '../i18n/ui';
+import { site, mapsDirectionsUrl } from '../content/site';
+import Logo from './Logo.astro';
+import Icon from './Icon.astro';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const ui = useUI(locale);
+const year = new Date().getFullYear();
+const links = [
+  { label: ui.about, path: '/about' },
+  { label: ui.accommodation, path: '/accommodation' },
+  { label: ui.experiences, path: '/experiences' },
+  { label: ui.history, path: '/our-history' },
+  { label: ui.dining, path: '/dining' },
+  { label: ui.gallery, path: '/gallery' },
+  { label: ui.contact, path: '/contact' },
+];
+---
+<footer class="site-footer on-dark deep caustics wave-top">
+  <div class="container">
+    <div class="top">
+      <div class="identity">
+        <a href={href(locale, '/')} class="brand"><Logo locale={locale} variant="footer" /></a>
+        <p class="tag">{t(site.tagline, locale)}</p>
+        <a class="btn light" href={href(locale, '/reservations')} data-track="booking_cta" data-track-location="footer">{ui.checkAvailability}</a>
+      </div>
+
+      <div class="col">
+        <h2 class="col-title">{ui.quickLinks}</h2>
+        <ul role="list">{links.map((l) => <li><a href={href(locale, l.path)}>{l.label}</a></li>)}</ul>
+      </div>
+
+      <div class="col">
+        <h2 class="col-title">{ui.reservations}</h2>
+        <ul role="list" class="contact">
+          <li><Icon name="phone" /><a href={`tel:${site.contact.phone.tel}`} data-track="phone_click" data-track-location="footer"><span dir="ltr">{site.contact.phone.display}</span></a></li>
+          <li><Icon name="phone" /><a href={`tel:${site.contact.mobile.tel}`} data-track="phone_click" data-track-location="footer"><span dir="ltr">{site.contact.mobile.display}</span></a></li>
+          <li><Icon name="mail" /><a href={`mailto:${site.contact.email}`} data-track="email_click" data-track-location="footer">{site.contact.email}</a></li>
+          {!site.contact.whatsapp && <li hidden data-cms-wa-wrap><Icon name="whatsapp" /><a href="#" target="_blank" rel="noopener" data-cms-wa data-track="whatsapp_click" data-track-location="footer">WhatsApp</a></li>}
+          <li><Icon name="pin" /><a href={mapsDirectionsUrl} target="_blank" rel="noopener" data-track="directions_click">{t(site.address.street, locale)}, {t(site.address.locality, locale)}, {t(site.address.country, locale)}</a></li>
+        </ul>
+      </div>
+
+      <div class="col">
+        <h2 class="col-title">{ui.followUs}</h2>
+        <ul role="list" class="social">
+          {site.social.map((s) => (
+            <li><a href={s.url} target="_blank" rel="noopener"><Icon name="youtube" /> {s.name}</a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+
+    <div class="bottom">
+      <p>© {year} {locale === 'ar' ? site.nameAr : site.name}. {ui.rights}</p>
+      <ul role="list" class="legal">
+        <li><a href={href(locale, '/policies/cancellation')}>{ui.cancellation}</a></li>
+        <li><a href={href(locale, '/privacy')}>{ui.privacy}</a></li>
+        <li><button type="button" class="linkish" data-consent-settings>{ui.privacySettings}</button></li>
+      </ul>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer { padding-block: var(--s-9) calc(var(--s-6) + 72px); position: relative; overflow-x: clip; }
+  @media (min-width: 900px) { .site-footer { padding-bottom: var(--s-6); } }
+  .top { display: grid; gap: var(--s-7); }
+  @media (min-width: 720px) { .top { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 1100px) { .top { grid-template-columns: 1.5fr 1fr 1.3fr 0.8fr; } }
+  .identity { display: grid; gap: var(--s-5); justify-items: start; }
+  .identity .brand { text-decoration: none; }
+  .identity :global(.logo) { justify-items: start; }
+  .tag { max-width: 22rem; color: var(--text-inverse-muted); }
+  .col-title { font-family: var(--font-body); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: var(--accent); margin-bottom: var(--s-4); }
+  :global(html[lang='ar']) .col-title { font-family: var(--font-body-ar); letter-spacing: 0; font-size: 0.875rem; }
+  .col a { color: var(--text-inverse-muted); text-decoration: none; display: inline-flex; align-items: center; gap: 0.6rem; min-height: 40px; }
+  .col a:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
+  .contact li { display: flex; gap: 0.75rem; align-items: flex-start; }
+  .contact li > :global(svg) { width: 18px; flex: none; margin-top: 11px; color: var(--accent); }
+  .contact a { line-height: 1.5; padding-block: 0.5rem; word-break: break-word; }
+  .social :global(svg) { width: 20px; }
+  .bottom { margin-top: var(--s-8); padding-top: var(--s-5); border-top: 1px solid var(--line-light); display: flex; flex-wrap: wrap; gap: var(--s-4); justify-content: space-between; font-size: var(--fs-small); color: var(--text-inverse-soft); }
+  .legal { display: flex; flex-wrap: wrap; column-gap: var(--s-5); }
+  .legal a, .legal button { color: inherit; display: inline-flex; min-height: 44px; align-items: center; font: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .legal a:hover, .legal button:hover { color: #fff; }
+</style>

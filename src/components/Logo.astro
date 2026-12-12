@@ -1,0 +1,70 @@
+---
+// Brand lockup: the official Shark's Bay Oasis logo (shark, ring, wave and
+// wordmark, supplied November 2026) beside the typographic name. The logo is
+// used as supplied: never recoloured, cropped or stretched (only scaled by
+// height). Its built-in lettering is too small to read below ~150px, which is
+// why the name is set alongside it. Master: 670×646 transparent PNG; see
+// docs/sharks-bay-oasis-brand-guidelines.md.
+import { getImage } from 'astro:assets';
+import mark from '../assets/brand/sharks-bay-oasis-logo.png';
+import type { Locale } from '../i18n';
+import { site } from '../content/site';
+
+interface Props {
+  locale: Locale;
+  /** header: compact, shrinks when the bar turns solid · footer: larger, on dark. */
+  variant?: 'header' | 'footer';
+  /** Above-the-fold instances load eagerly. */
+  priority?: boolean;
+}
+const { locale, variant = 'header', priority = variant === 'header' } = Astro.props;
+
+// Widths cover 1×–3× of the largest rendered size (footer: 104px tall ≈ 108px wide).
+const widths = [64, 96, 128, 192, 256, 336];
+const set = async (format: 'avif' | 'webp') =>
+  (await Promise.all(widths.map((w) => getImage({ src: mark, width: w, format, quality: format === 'avif' ? 70 : 82 }))))
+    .map((im, i) => `${im.src} ${widths[i]}w`).join(', ');
+const [avif, webp, png] = await Promise.all([set('avif'), set('webp'), getImage({ src: mark, width: 192, format: 'png' })]);
+// The rendered width (in CSS px) per variant, for the browser's candidate pick.
+const sizes = variant === 'footer' ? '110px' : '(min-width: 900px) 64px, 48px';
+const name = locale === 'ar' ? site.nameAr : site.name;
+---
+<span class:list={['logo', variant]}>
+  <picture class="mark">
+    <source type="image/avif" srcset={avif} sizes={sizes} />
+    <source type="image/webp" srcset={webp} sizes={sizes} />
+    <img src={png.src} width={mark.width} height={mark.height} alt={name}
+      loading={priority ? 'eager' : 'lazy'} decoding="async" />
+  </picture>
+  <span class="words" aria-hidden="true">
+    {locale === 'ar' ? (
+      <>
+        <span class="name ar">شاركس باي</span>
+        <span class="sub">أواسيس · شرم الشيخ</span>
+      </>
+    ) : (
+      <>
+        <span class="name">Shark’s Bay</span>
+        <span class="sub">Oasis · Sharm El Sheikh</span>
+      </>
+    )}
+  </span>
+</span>
+<style>
+  .logo { --mark-h: 46px; display: inline-flex; align-items: center; gap: 0.6rem; line-height: 1; }
+  .mark { display: block; flex: none; height: var(--mark-h); aspect-ratio: 670 / 646; transition: height var(--t-med) var(--ease); }
+  .mark img { width: 100%; height: 100%; object-fit: contain; }
+  .words { display: grid; gap: 0.3rem; justify-items: start; }
+  .name { font-family: var(--font-display); font-size: clamp(1.3rem, 1.1rem + 0.8vw, 1.75rem); font-weight: 500; letter-spacing: 0.01em; white-space: nowrap; }
+  .name.ar { font-family: var(--font-display-ar); font-weight: 600; font-size: 1.3rem; }
+  .sub { font-size: 0.5rem; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.85; white-space: nowrap; }
+  :global(html[lang='ar']) .sub { letter-spacing: 0; font-size: 0.6875rem; }
+  @media (min-width: 560px) { .sub { font-size: 0.5625rem; letter-spacing: 0.3em; } }
+  @media (min-width: 900px) { .header { --mark-h: 60px; gap: 0.75rem; } }
+  /* Very narrow phones: the mark and name only, so the bar never collides. */
+  @media (max-width: 389px) { .header .sub { display: none; } .header .name { font-size: 1.2rem; } }
+
+  .footer { --mark-h: 104px; gap: 1rem; }
+  .footer .name { font-size: 2rem; }
+  .footer .sub { font-size: 0.625rem; letter-spacing: 0.3em; }
+</style>

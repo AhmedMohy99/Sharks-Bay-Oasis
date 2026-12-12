@@ -1,0 +1,43 @@
+---
+// Responsive, art-directed image. AVIF + WebP + JPEG fallback, intrinsic
+// width/height to prevent layout shift, lazy by default.
+import { Picture } from 'astro:assets';
+import { getPhoto } from '../lib/photos';
+import { t, type Locale } from '../i18n';
+
+interface Props {
+  id: string;
+  locale: Locale;
+  sizes?: string;
+  widths?: number[];
+  /** Above-the-fold LCP candidate: eager + high fetch priority. */
+  priority?: boolean;
+  class?: string;
+  /** CSS object-position override; defaults to the photo's focal point. */
+  position?: string;
+  decorative?: boolean;
+}
+
+const { id, locale, sizes = '100vw', widths, priority = false, class: cls, position, decorative = false } = Astro.props;
+const photo = getPhoto(id);
+const max = photo.src.width;
+// Extra 1200/1600/2400 steps so 2× screens get a close match from the high-resolution masters.
+const candidates = [...(widths ?? [480, 768, 1024, 1400, 1920]), 1200, 1600, 2400].filter((w) => w < max).sort((a, b) => a - b);
+candidates.push(max);
+const alt = decorative ? '' : t(photo.alt, locale);
+---
+<Picture
+  src={photo.src}
+  alt={alt}
+  formats={['avif', 'webp']}
+  fallbackFormat="jpg"
+  widths={[...new Set(candidates)]}
+  sizes={sizes}
+  quality={80}
+  loading={priority ? 'eager' : 'lazy'}
+  decoding={priority ? 'sync' : 'async'}
+  fetchpriority={priority ? 'high' : 'auto'}
+  class={cls}
+  style={`object-position:${position ?? photo.focus ?? '50% 50%'}`}
+/>
+{photo.credit && <small class="photo-credit" data-no-cms>{photo.credit.text} · <span class="nw">{photo.credit.license}</span></small>}

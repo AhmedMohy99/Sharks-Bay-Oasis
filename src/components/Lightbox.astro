@@ -1,0 +1,116 @@
+---
+// One lightbox per page, shared by every [data-gallery] list. Native <dialog>
+// provides focus containment and Esc-to-close; arrows/swipe navigate. Only
+// photos currently visible (e.g. after gallery filtering) are included.
+import Icon from './Icon.astro';
+import { useUI } from '../i18n/ui';
+import type { Locale } from '../i18n';
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const ui = useUI(locale);
+---
+<dialog class="lb" aria-label={locale === 'ar' ? 'عارض الصور' : 'Image viewer'} data-lb data-of={ui.of}>
+  <figure class="lb-fig">
+    <div class="lb-stage"><img class="lb-img" alt="" /></div>
+    <figcaption class="lb-cap"><span class="lb-text"></span><span class="lb-count" aria-live="polite"></span></figcaption>
+  </figure>
+  <button class="lb-btn lb-close" type="button" data-lb-close><span class="visually-hidden">{ui.close}</span><Icon name="close" /></button>
+  <button class="lb-btn lb-prev" type="button" data-lb-prev><span class="visually-hidden">{ui.prev}</span><Icon name="arrow" /></button>
+  <button class="lb-btn lb-next" type="button" data-lb-next><span class="visually-hidden">{ui.next}</span><Icon name="arrow" /></button>
+</dialog>
+<script>
+  import { track } from '../scripts/analytics';
+  const dlg = document.querySelector<HTMLDialogElement>('[data-lb]');
+  if (dlg) {
+    const img = dlg.querySelector<HTMLImageElement>('.lb-img')!;
+    const text = dlg.querySelector<HTMLElement>('.lb-text')!;
+    const count = dlg.querySelector<HTMLElement>('.lb-count')!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let links: HTMLAnchorElement[] = [];
+    let index = 0;
+    let opener: HTMLElement | null = null;
+    const rtl = document.documentElement.dir === 'rtl';
+    const preload = (i: number) => { const a = links[(i + links.length) % links.length]; if (a) new Image().src = a.href; };
+    const show = (i: number, dir = 0) => {
+      index = (i + links.length) % links.length;
+      const a = links[index];
+      img.classList.remove('is-ready');
+      img.style.setProperty('--from', `${dir * (rtl ? -1 : 1) * 40}px`);
+      img.src = a.href;
+      img.alt = a.dataset.caption || '';
+      text.textContent = a.dataset.caption || '';
+      count.textContent = `${index + 1} ${dlg.dataset.of} ${links.length}`;
+      preload(index + 1);
+      preload(index - 1);
+    };
+    img.addEventListener('load', () => requestAnimationFrame(() => img.classList.add('is-ready')));
+    document.addEventListener('click', (e) => {
+      const a = (e.target as Element).closest<HTMLAnchorElement>('[data-lightbox]');
+      if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      const list = a.closest('[data-gallery]');
+      links = [...(list ?? document).querySelectorAll<HTMLAnchorElement>('[data-lightbox]')].filter((l) => !l.closest('[hidden]'));
+      opener = a;
+      show(links.indexOf(a));
+      dlg.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      track('gallery_open', { item: list?.getAttribute('data-gallery') ?? undefined });
+    });
+    const step = (d: number) => show(index + d, d);
+    dlg.querySelector('[data-lb-close]')!.addEventListener('click', () => dlg.close());
+    dlg.querySelector('[data-lb-prev]')!.addEventListener('click', () => step(-1));
+    dlg.querySelector('[data-lb-next]')!.addEventListener('click', () => step(1));
+    dlg.addEventListener('click', (e) => { if (e.target === dlg || (e.target as Element).classList.contains('lb-stage')) dlg.close(); });
+    dlg.addEventListener('close', () => { document.documentElement.style.overflow = ''; opener?.focus(); });
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') step(rtl ? -1 : 1);
+      if (e.key === 'ArrowLeft') step(rtl ? 1 : -1);
+      if (e.key === 'Home') show(0);
+      if (e.key === 'End') show(links.length - 1);
+    });
+    // Swipe: horizontal gestures only, so vertical movement never flips photos.
+    let x0: number | null = null, y0 = 0;
+    dlg.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    dlg.addEventListener('touchmove', (e) => {
+      if (x0 === null || reduce) return;
+      const dx = e.touches[0].clientX - x0;
+      if (Math.abs(dx) > Math.abs(e.touches[0].clientY - y0)) img.style.transform = `translateX(${dx * 0.4}px)`;
+    }, { passive: true });
+    dlg.addEventListener('touchend', (e) => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      x0 = null;
+      img.style.transform = '';
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.2) step((dx < 0 ? 1 : -1) * (rtl ? -1 : 1));
+    });
+  }
+</script>
+<style>
+  .lb { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgb(var(--shade) / 0.97); color: #fff; overscroll-behavior: contain; }
+  .lb::backdrop { background: rgb(var(--shade) / 0.9); }
+  .lb[open] { display: grid; place-items: center; }
+  @media (prefers-reduced-motion: no-preference) { .lb[open] { animation: lb-in 320ms var(--ease); } }
+  @keyframes lb-in { from { opacity: 0; } }
+  .lb-fig { display: grid; gap: var(--s-3); justify-items: center; width: min(92vw, 1600px); padding: 64px 0 24px; }
+  .lb-stage { display: grid; place-items: center; width: 100%; min-height: min(60vh, calc(100dvh - 160px)); }
+  .lb-img { max-height: calc(100dvh - 160px); width: auto; max-width: 100%; object-fit: contain; opacity: 0; touch-action: pan-y; }
+  .lb-img.is-ready { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    .lb-img { transform: translateX(var(--from, 0)); transition: opacity 420ms var(--ease), transform 520ms var(--ease); }
+    .lb-img.is-ready { transform: none; }
+  }
+  .lb-cap { display: flex; gap: var(--s-5); justify-content: space-between; width: 100%; font-size: var(--fs-small); color: rgb(255 255 255 / 0.82); padding-inline: var(--s-2); }
+  .lb-count { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lb-btn { position: fixed; width: 52px; height: 52px; display: grid; place-items: center; color: #fff; border-radius: 50%; background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.18); transition: background var(--t-fast); }
+  .lb-btn:hover { background: var(--coral-blue); border-color: var(--coral-blue); color: var(--abyss); }
+  .lb-btn :global(svg) { width: 20px; }
+  .lb-close { top: 12px; inset-inline-end: 12px; }
+  .lb-prev, .lb-next { top: 50%; transform: translateY(-50%); }
+  .lb-prev { inset-inline-start: 16px; }
+  .lb-next { inset-inline-end: 16px; }
+  .lb-prev :global(svg) { transform: scaleX(-1); }
+  :global(html[dir='rtl']) .lb-prev :global(svg) { transform: none; }
+  :global(html[dir='rtl']) .lb-next :global(svg) { transform: scaleX(-1); }
+  @media (max-width: 600px) { .lb-prev, .lb-next { top: auto; bottom: 14px; transform: none; } .lb-fig { padding-bottom: 80px; } .lb-img { max-height: calc(100dvh - 210px); } }
+</style>

@@ -1,0 +1,55 @@
+---
+// Inner-page hero: cinematic image band with title, or a quiet text header.
+import ArtPhoto from './ArtPhoto.astro';
+import PhotoPending from './PhotoPending.astro';
+import Breadcrumbs from './Breadcrumbs.astro';
+import type { Locale } from '../i18n';
+/** pendingSlot: keep the cinematic hero while its photo waits for the client's approved replacement. */
+interface Props { locale: Locale; title: string; eyebrow?: string; lead?: string; photo?: string; tallPhoto?: string; pendingSlot?: string; crumbs: { label: string; path?: string }[] }
+const { locale, title, eyebrow, lead, photo, tallPhoto, pendingSlot, crumbs } = Astro.props;
+---
+{photo || pendingSlot ? (
+  <section class="ph on-dark grain">
+    <div class="ph-media" data-parallax="6">{photo ? <ArtPhoto wide={photo} tall={tallPhoto} locale={locale} priority heightVh={75} /> : <PhotoPending slot={pendingSlot!} />}</div>
+    <span class="ph-wave" aria-hidden="true"></span>
+    <div class="ph-inner container">
+      <Breadcrumbs locale={locale} items={crumbs} light />
+      {eyebrow && <p class="eyebrow light ph-in" style="--d:150ms">{eyebrow}</p>}
+      <h1 class="ph-title"><span class="line"><span class="ph-line" set:html={title} /></span></h1>
+      {lead && <p class="lead ph-in" style="--d:450ms">{lead}</p>}
+      <slot />
+    </div>
+  </section>
+) : (
+  <section class="ph-plain">
+    <div class="container stack" style="--stack:1.25rem">
+      <Breadcrumbs locale={locale} items={crumbs} />
+      {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+      <h1 set:html={title} />
+      {lead && <p class="lead">{lead}</p>}
+      <slot />
+    </div>
+  </section>
+)}
+<style>
+  .ph { position: relative; min-height: clamp(460px, 72svh, 760px); display: grid; align-items: end; overflow: hidden; isolation: isolate; }
+  .ph-media { position: absolute; inset: 0; z-index: -2; }
+  .ph-media > :global(.art) { transform: scale(1.12); }
+  /* Every page hero ends in the brand's water contour, flowing into the page. */
+  .ph-wave { position: absolute; inset-inline: 0; bottom: -1px; height: clamp(14px, 2.6vw, 40px); z-index: 2; background: var(--bg); -webkit-mask: var(--motif-wave) bottom / 100% 100% no-repeat; mask: var(--motif-wave) bottom / 100% 100% no-repeat; }
+  :global(html[dir='rtl']) .ph-wave { transform: scaleX(-1); }
+  .ph::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgb(var(--shade) / 0.82), rgb(var(--shade) / 0.3) 55%, rgb(var(--shade) / 0.55)); }
+  .ph-inner { position: relative; z-index: 2; display: grid; gap: var(--s-4); padding-top: calc(var(--header-h) + var(--s-8)); padding-bottom: clamp(2.5rem, 2rem + 3vw, 5rem); }
+  .ph-title { max-width: 18ch; }
+  .ph-title :global(em) { text-shadow: 0 1px 2px rgb(var(--shade) / 0.5), 0 2px 18px rgb(var(--shade) / 0.55); }
+  :global(html[lang='ar']) .ph-title { max-width: 22ch; }
+  .ph .lead { max-width: 38rem; }
+  .ph-plain { padding-top: clamp(3rem, 2rem + 4vw, 6rem); padding-bottom: var(--s-6); }
+  .ph-plain h1 { max-width: 20ch; }
+  @media (prefers-reduced-motion: no-preference) {
+    .ph-line { display: inline-block; animation: ph-up 1s var(--ease) both 80ms; }
+    .ph-in { animation: ph-fade 0.9s var(--ease) both; animation-delay: var(--d); }
+  }
+  @keyframes ph-up { from { transform: translateY(0.4em); opacity: 0.02; } }
+  @keyframes ph-fade { from { opacity: 0; transform: translateY(14px); } }
+</style>
