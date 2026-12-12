@@ -1,0 +1,53 @@
+# Old website (Laravel) → new website. 301 = permanent, preserves search value.
+# Every destination is checked by `npm run check:links` after build.
+
+# English
+/about/about-us                                                /about                                   301
+/room                                                          /accommodation                           301
+/room/one-bedroom-apartment                                    /accommodation/one-bedroom-apartment     301
+/room/one-bedroom-apartment/one-bedroom-apartment              /accommodation/one-bedroom-apartment     301
+/room/two-bedroom-apartment                                    /accommodation                           301
+/room/two-bedroom-apartment/two-bedroom-apartment-3-adults     /accommodation/two-bedroom-apartment-3-adults 301
+/room/two-bedroom-apartment/two-bedroom-apartment-4-adults     /accommodation/two-bedroom-apartment-4-adults 301
+/service                                                       /experiences                             301
+/service/diving                                                /experiences/diving                      301
+/service/water-sports                                          /experiences/water-sports                301
+/service/safari                                                /experiences/safari                      301
+/service/basata-cafe-sharm-el-sheikh                           /dining                                  301
+/gallery/roomes                                                /gallery/apartments                      301
+/gallery/our-beach                                             /gallery/beach                           301
+/gallery/swimming-pools                                        /gallery/pools                           301
+/gallery/sharks-bay-oasis                                      /gallery/resort                          301
+/gallery/water-sports                                          /experiences/water-sports                301
+/gallery/activities                                            /experiences                             301
+/gallery/diving                                                /experiences/diving                      301
+/video                                                         /gallery/videos                          301
+/page/cancellation-policy                                      /policies/cancellation                   301
+/en                                                            /                                        301
+/en/*                                                          /:splat                                  301
+
+# Arabic (paths as linked from the old Arabic site, percent-encoded)
+/ar/about/%D9%85%D9%86-%D9%86%D8%AD%D9%86                      /ar/about                                301
+/ar/about/about-us                                             /ar/about                                301
+/ar/room                                                       /ar/accommodation                        301
+/ar/room/shk-mn-ghrf-nom-o-hd                                  /ar/accommodation/one-bedroom-apartment  301
+/ar/room/shk-mn-ghrf-nom-o-hd/shk-mn-ghrf-nom-o-hd             /ar/accommodation/one-bedroom-apartment  301
+/ar/room/shk-mn-ghrfty-nom                                     /ar/accommodation                        301
+/ar/room/shk-mn-ghrfty-nom/shk-mn-ghrfty-nom-3-b-lghyn         /ar/accommodation/two-bedroom-apartment-3-adults 301
+/ar/room/shk-mn-ghrfty-nom/shk-mn-ghrfty-nom-4-ashkh-s-b-lghyn /ar/accommodation/two-bedroom-apartment-4-adults 301
+/ar/service                                                    /ar/experiences                          301
+/ar/service/%D8%BA%D9%88%D8%B5                                 /ar/experiences/diving                   301
+/ar/service/%D8%B1%D9%8A%D8%A7%D8%B6%D8%A7%D8%AA-%D9%85%D8%A7%D8%A6%D9%8A%D9%87 /ar/experiences/water-sports 301
+/ar/service/%D8%B3%D9%81%D8%A7%D8%B1%D9%89                     /ar/experiences/safari                   301
+/ar/service/%D8%A8%D8%B3%D8%A7%D8%B7%D8%A9-%D9%83%D8%A7%D9%81%D9%8A%D9%87 /ar/dining             301
+/ar/gallery/%D8%B1%D9%8A%D8%A7%D8%B6%D8%A7%D8%AA-%D9%85%D8%A7%D8%A6%D9%8A%D9%87 /ar/experiences/water-sports 301
+/ar/gallery/activities                                         /ar/experiences                          301
+/ar/gallery/diving                                             /ar/experiences/diving                   301
+/ar/gallery/%D8%BA%D9%88%D8%B5                                 /ar/experiences/diving                   301
+/ar/gallery/sh-t-lkry                                          /ar/gallery/beach                        301
+/ar/gallery/lghrf-lfndkyh                                      /ar/gallery/apartments                   301
+/ar/gallery/sh-rks-b-y-ao-sys                                  /ar/gallery/resort                       301
+/ar/gallery/hm-m-t-lsb-hh                                      /ar/gallery/pools                        301
+/ar/video                                                      /ar/gallery/videos                       301
+/ar/page/cancellation-policy                                   /ar/policies/cancellation                301
+/page/%D8%B3%D9%8A%D8%A7%D8%B3%D9%87-%D8%A7%D9%84%D8%A7%D9%84%D8%BA%D8%A7%D8%A1 /ar/policies/cancellation 301
