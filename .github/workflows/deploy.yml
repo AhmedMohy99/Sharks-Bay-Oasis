@@ -1,0 +1,104 @@
+# Builds the site and deploys it to the existing Cloudflare Pages project.
+# Production deploys are restricted to main and require an explicit repository switch.
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  PROJECT: sharks-bay-oasis-website
+  PRODUCTION_BRANCH: main
+
+jobs:
+  deploy:
+    if: github.event_name != 'schedule' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci --no-audit --no-fund
+
+      - name: Restore Astro image cache
+        uses: actions/cache/restore@v6
+        with:
+          path: node_modules/.astro
+          key: astro-images-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: astro-images-
+
+      - name: Count cached images
+        id: before
+        run: echo "n=$(find node_modules/.astro -type f 2>/dev/null | wc -l)" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        timeout-minutes: 100
+        run: npm run build
+
+      - name: Save image cache when it grows
+        if: always()
+        run: |
+          n=$(find node_modules/.astro -type f 2>/dev/null | wc -l)
+          echo "cached images: before ${{ steps.before.outputs.n }}, after $n"
+          if [ "$n" -gt "${{ steps.before.outputs.n }}" ]; then echo "SAVE=1" >> "$GITHUB_ENV"; fi
+
+      - if: always() && env.SAVE == '1'
+        uses: actions/cache/save@v6
+        with:
+          path: node_modules/.astro
+          key: astro-images-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Check build
+        run: node scripts/check-build.mjs
+
+      - name: Deploy to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
+          REF: ${{ github.ref }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          if [ "$DEPLOY_ENABLED" != "true" ]; then
+            echo "::notice::Deployments are disabled; build and checks passed without publishing."
+            exit 0
+          fi
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets."
+            exit 1
+          fi
+          if [ "$REF" != "refs/heads/$PRODUCTION_BRANCH" ]; then
+            echo "::error::Only $PRODUCTION_BRANCH can deploy."; exit 1
+          fi
+          MSG="$(printf '%s' "${COMMIT_MESSAGE:-manual run}" | head -n 1 | cut -c1-200)"
+          npx wrangler pages deploy dist \
+            --project-name "$PROJECT" \
+            --branch "$PRODUCTION_BRANCH" \
+            --commit-hash "$GITHUB_SHA" \
+            --commit-message "$MSG"
+
+  keep-cache-warm:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/cache/restore@v6
+        with:
+          path: node_modules/.astro
+          key: astro-images-keepalive
+          restore-keys: astro-images-
