@@ -1,0 +1,54 @@
+# Cloudflare Pages project configuration (static site + Pages Functions).
+name = "sharks-bay-oasis-website"
+pages_build_output_dir = "./dist"
+compatibility_date = "2025-10-01"
+
+[vars]
+ENQUIRY_TO = "reservation@sharksbayoasis.com"
+# ENQUIRY_FROM must be an address on a domain verified with the email provider.
+ENQUIRY_FROM = "Shark's Bay Oasis Website <website@sharksbayoasis.com>"
+
+# Durable rate limiting + duplicate detection for /api/enquiry (namespace "sbo-rate-limit",
+# created 2026-11-01). Holds only hashed IP/email counters and submission ids, each
+# expiring after an hour. The id is an identifier, not a secret.
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "23c7378ca4f34b5aa02ae8fff1581a98"
+
+# Admin platform database: accounts, audit log, settings and stored enquiries
+# (migrations/). Production uses "sbo-site"; preview deployments use a separate copy
+# so testing never touches real reservations.
+# Media library files (Admin → Media library): originals and resized WebP copies, up to 25 MB
+# each (R2 is not enabled on this account). Preview deployments use a separate namespace.
+[[kv_namespaces]]
+binding = "MEDIA"
+id = "4fb8c48a5968436f80d14c9a4e2e9299"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "sbo-site"
+database_id = "d91eee61-3a17-46e4-a341-a417337891bc"
+migrations_dir = "migrations"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "sbo-site-staging"
+database_id = "cd83d5e1-ec4d-4a12-a354-7d14ab126613"
+migrations_dir = "migrations"
+
+# Bindings and vars are not inherited by [env.preview], so they are repeated here.
+[env.preview.vars]
+ENQUIRY_TO = "reservation@sharksbayoasis.com"
+ENQUIRY_FROM = "Shark's Bay Oasis Website <website@sharksbayoasis.com>"
+
+[[env.preview.kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "23c7378ca4f34b5aa02ae8fff1581a98"
+
+[[env.preview.kv_namespaces]]
+binding = "MEDIA"
+id = "55b424dfd7b04b02a33f2738aa5c7843"
+
+# Secrets (never commit): set in the Cloudflare dashboard or with
+#   npx wrangler pages secret put RESEND_API_KEY
+#   npx wrangler pages secret put TURNSTILE_SECRET   (optional)
