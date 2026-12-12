@@ -9,16 +9,15 @@
 | Spam protection | Honeypot + minimum fill time + per-IP rate limit + optional Turnstile | Invisible to guests by default |
 | Content updates | Typed content files in Git (see `content-editing.md`) | No CMS attack surface, no runtime cost |
 
-## 1. Create the Pages project
+## 1. Existing Pages project and domain
 
-1. Push this repository to GitHub/GitLab.
-2. Cloudflare dashboard → **Workers & Pages → Create → Pages → Connect to Git**.
-3. Build settings:
-   - Framework preset: **Astro**
-   - Build command: `npm run build`
-   - Output directory: `dist`
-   - Environment variable `NODE_VERSION` = `22`
-4. Add the custom domain `www.sharksbayoasis.com`. Also add the apex `sharksbayoasis.com` with a **Redirect Rule** (apex → `https://www.sharksbayoasis.com/$1`, 301). Turn on **Always Use HTTPS**.
+The existing Cloudflare Pages project is **`sharks-bay-oasis-website`**. GitHub Actions builds the repository and uploads `dist/` with Wrangler; do not create a second Pages project or connect this project to a separate Git build pipeline.
+
+The intended public domain is **`https://sharksbayoasis.com/`** (apex). Add both `sharksbayoasis.com` and `www.sharksbayoasis.com` under **Workers & Pages → sharks-bay-oasis-website → Custom domains**. Configure `www` to redirect permanently to the apex domain. Keep the separate old-site domain **`sharkbayoasis.com`** untouched; it is not the new site's canonical domain.
+
+The canonical URL is configured in `astro.config.mjs`. Cloudflare must have the custom domains attached in the Pages dashboard before relying on DNS records. Preserve existing mail-related DNS records when changing DNS. Turn on **Always Use HTTPS**.
+
+The repository workflow requires GitHub Actions secrets `CLOUDFLARE_API_TOKEN` (Account → Cloudflare Pages → Edit) and `CLOUDFLARE_ACCOUNT_ID`. Pull requests run build and QA only; only `main` publishes to production. The weekly schedule refreshes the build cache but does not publish.
 
 `wrangler.toml` already declares `pages_build_output_dir`, the non-secret vars, and the optional KV binding.
 
@@ -28,7 +27,7 @@ Until this is done, the form shows an honest "could not be sent". It offers a on
 
 The current Pages project is **`sharks-bay-oasis-website`** (https://sharks-bay-oasis-website.pages.dev). The separate `sharks-bay-oasis` project is the restaurant's digital menu, so never deploy the website to it.
 
-1. Create a [Resend](https://resend.com) account and add **sharksbayoasis.com** as a sending domain. Add the DNS records it gives (SPF/DKIM, usually TXT and CNAME) wherever the domain's DNS is hosted. As of Oct 2026 that is **prosmart-it.net** (nameservers `ns3`/`ns4.prosmart-it.net`), not Cloudflare. The existing MX records (`mail.sharksbayoasis.com`) stay untouched.
+1. Create a [Resend](https://resend.com) account and add **sharksbayoasis.com** as a sending domain. Add the DNS records it gives (SPF/DKIM, usually TXT and CNAME) wherever the domain's DNS is hosted. Add the SPF/DKIM records supplied by Resend at the active DNS provider. Do not remove or overwrite existing MX, SPF, DKIM or DMARC records used by the reservations mailbox.
 2. Pages project → **Settings → Variables and Secrets** (Production *and* Preview):
 
 | Name | Type | Value |
@@ -59,7 +58,7 @@ Another provider can be swapped in by changing the `fetch` call in `functions/ap
 - [ ] The resort confirms items in `content-inventory.md` §6 (sizes, policies, pools, spa, Basata Café)
 - [ ] Privacy and cancellation policy wording approved
 - [ ] DNS cut-over, then spot-check redirects: `/room`, `/service/diving`, `/gallery/roomes`, `/video`, one Arabic `/ar/service/…` URL
-- [ ] Submit `https://www.sharksbayoasis.com/sitemap.xml` in Google Search Console (Domain property); request indexing of `/` and `/ar`
+- [ ] Submit `https://sharksbayoasis.com/sitemap.xml` in Google Search Console (Domain property); request indexing of `/` and `/ar`
 - [ ] Validate one apartment page and the homepage in Google's Rich Results Test
 - [ ] If GA4 is enabled: check events in DebugView (`analytics.md`)
 - [ ] After 28 days, review Core Web Vitals field data in Search Console
