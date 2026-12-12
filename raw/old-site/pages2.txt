@@ -1,0 +1,5 @@
+/room/two-bedroom-apartment/two-bedroom-apartment-3-adults
+/gallery/water-sports
+/video
+/room/two-bedroom-apartment
+/room/one-bedroom-apartment
