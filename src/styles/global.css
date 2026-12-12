@@ -1,0 +1,422 @@
+/* =========================================================================
+   Shark's Bay Oasis — design system (see docs/sharks-bay-oasis-brand-guidelines.md)
+   Signature: Coral Blue — the exact blue of the wave in the official logo.
+   Around it: the Red Sea at depth (ocean, abyss), clear shallow water (aqua,
+   lagoon mist), the logo's warm coral ring used sparingly, and the resort's
+   whitewashed Sinai stone (ivory, sand).
+   Three layers: primitives → semantic roles → section contexts (.on-dark,
+   .on-aqua, .on-sand remap the roles). Components use the roles only.
+   ========================================================================= */
+
+/* Metric-matched local fallbacks (computed from font metrics) so the swap
+   to the web fonts doesn't reflow text or shift layout. */
+@font-face { font-family: 'Cormorant Fallback'; src: local('Times New Roman'), local('Times'); size-adjust: 96.98%; ascent-override: 95.27%; descent-override: 29.59%; line-gap-override: 0%; }
+@font-face { font-family: 'Manrope Fallback'; src: local('Arial'), local('Helvetica'); size-adjust: 103.19%; ascent-override: 103.31%; descent-override: 29.07%; line-gap-override: 0%; }
+
+:root {
+  /* ---- Primitives ----------------------------------------------------
+     Contrast notes are WCAG ratios against the background named. */
+  /* Signature — Coral Blue, the logo's wave (#10aceb, sampled). A fill and
+     accent colour: 6.5:1 with abyss text on it, 4.95:1 as text on ocean,
+     too light for text on ivory (2.4:1) — use --reef there. */
+  --coral-blue: #10aceb;
+  --reef: #07628f;          /* coral blue deepened for text on light: 6.1 ivory · 5.3 sand · 5.9 mist */
+  --reef-deep: #054a6c;     /* pressed / hover of reef */
+  /* Depth */
+  --ocean: #0d3550;         /* the Red Sea at depth — dark sections (white 12.8:1) */
+  --ocean-2: #124767;       /* lighter step for gradients */
+  --abyss: #0b1f2c;         /* text, footer — 15.5:1 on ivory */
+  /* Clear water */
+  --aqua: #5fd0e6;          /* shallow-water highlight, on dark only (7.1:1 on ocean) */
+  --lagoon-mist: #e5f4f7;   /* pale aqua section background */
+  --lagoon-tint: #cdeaf2;   /* chips, icon discs, info panels */
+  /* Warmth — the logo's ring */
+  --coral-ring: #f95521;    /* exact logo ring: decorative fills only */
+  --coral-text: #a33e18;    /* warm numerals and notes on light: 5.9 ivory · 5.2 sand */
+  --coral-soft: #f7a079;    /* warm accent on dark: 6.3:1 on ocean */
+  /* Ground — whitewashed Sinai stone */
+  --ivory: #f9f5ee;         /* page */
+  --shell: #fffdf8;         /* raised surfaces */
+  --sand: #efe5d3;
+  --sand-2: #dfcfae;
+  --stone: #5f574e;         /* muted text: 6.5 ivory · 5.7 sand · 6.3 mist */
+  --palm: #3f5e48;          /* garden green — tiny accents only */
+  --palm-soft: #dde5d6;
+  /* Overlay shade as RGB channels (deep ocean), used as rgb(var(--shade) / a). */
+  --shade: 7 26 40;
+  --ivory-rgb: 249 245 238;  /* for translucent bars: rgb(var(--ivory-rgb) / a) */
+
+  /* ---- Semantic roles (light context) --------------------------------- */
+  --bg: var(--ivory);
+  --bg-alt: var(--sand);
+  --bg-aqua: var(--lagoon-mist);
+  --bg-inverse: var(--ocean);
+  --surface: var(--shell);
+  --section-bg: var(--bg);   /* the current section's background (wave edges inherit it) */
+  --text: var(--abyss);
+  --text-muted: var(--stone);
+  --text-inverse: #fff;
+  --text-inverse-muted: rgb(255 255 255 / 0.8);
+  --text-inverse-soft: rgb(255 255 255 / 0.66);
+  --line: rgb(11 31 44 / 0.14);
+  --line-light: rgb(255 255 255 / 0.22);
+  --border: var(--line);
+  --accent: var(--reef);            /* signature blue as text, icons, links, active states */
+  --accent-strong: var(--reef-deep);
+  --accent-fill: var(--coral-blue); /* signature blue as fills, rules, dots — never body text on light */
+  --accent-tint: var(--lagoon-tint);
+  --accent-warm: var(--coral-text); /* numerals, small warm notes — used sparingly */
+  --action-bg: var(--coral-blue);   /* primary buttons: coral blue with deep text (6.5:1) */
+  --action-fg: var(--abyss);
+  --action-hover-bg: var(--ocean);
+  --action-hover-fg: #fff;
+  --focus: var(--reef);
+  --error: #b42318;
+  --error-strong: #7a1a12;
+  --error-soft: #fdf0ee;
+
+  /* Legacy aliases (kept so older rules still resolve) */
+  --sea: var(--ocean);
+  --sea-2: var(--ocean-2);
+  --lagoon: var(--reef);
+  --lagoon-soft: var(--lagoon-tint);
+
+  /* Type */
+  --font-display: 'Cormorant Garamond', 'Cormorant Fallback', 'Times New Roman', serif;
+  --font-body: 'Manrope Variable', 'Manrope Fallback', 'Segoe UI', system-ui, sans-serif;
+  --font-display-ar: 'El Messiri', 'IBM Plex Sans Arabic', 'Cormorant Garamond', 'Cormorant Fallback', serif;
+  --font-body-ar: 'IBM Plex Sans Arabic', 'Manrope Variable', 'Manrope Fallback', Tahoma, sans-serif;
+
+  --fs-eyebrow: 0.75rem;
+  --fs-small: 0.875rem;
+  --fs-body: clamp(1rem, 0.96rem + 0.18vw, 1.0625rem);
+  --fs-lead: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem);
+  --fs-h4: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);
+  --fs-h3: clamp(1.6rem, 1.4rem + 0.9vw, 2.125rem);
+  --fs-h2: clamp(2.1rem, 1.6rem + 2.2vw, 3.5rem);
+  --fs-h1: clamp(2.6rem, 1.7rem + 4.2vw, 5.5rem);
+  --fs-display: clamp(3rem, 1.6rem + 6.4vw, 7.5rem);
+
+  /* Space (8pt base) */
+  --s-1: 0.25rem; --s-2: 0.5rem; --s-3: 0.75rem; --s-4: 1rem; --s-5: 1.5rem;
+  --s-6: 2rem; --s-7: 3rem; --s-8: 4rem; --s-9: 6rem; --s-10: 8rem;
+  --section: clamp(4.5rem, 3rem + 6vw, 9rem);
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 3rem);
+  --max: 1360px;
+  --max-text: 40rem;
+
+  /* Shape & depth — restrained: hairlines over shadows */
+  --radius: 2px;
+  --radius-lg: 4px;
+  --radius-pill: 999px;
+  --shadow-1: 0 1px 2px rgb(11 31 44 / 0.06), 0 8px 24px -12px rgb(11 31 44 / 0.18);
+  --shadow-2: 0 24px 60px -24px rgb(11 31 44 / 0.35);
+
+  /* Motion — one easing family used everywhere */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);      /* expo-out: settles gently */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 180ms;
+  --t-med: 420ms;
+  --t-slow: 900ms;
+
+  --header-h: 76px;
+  /* Film grain for full-bleed photography: adds texture and hides the
+     softness of the low-resolution source photos. */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* Brand motifs (see guidelines §4). Sunlight caught in moving water — a
+     tileable light-network texture for dark sections; the soft contour used
+     for wave section edges; the small wave glyph that leads every eyebrow. */
+  --motif-caustics: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='400'%3E%3Cfilter id='c' x='0' y='0' width='100%' height='100%'%3E%3CfeTurbulence type='turbulence' baseFrequency='0.011 0.016' numOctaves='2' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 1.4 0 0 0 0'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='table' tableValues='0 0 .9 0 0 0 0 0 0 0'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23c)'/%3E%3C/svg%3E");
+  --motif-wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 48' preserveAspectRatio='none'%3E%3Cpath d='M0 48V30C120 22 240 8 400 12S700 40 880 36S1180 6 1320 14S1420 26 1440 24V48Z'/%3E%3C/svg%3E");
+  --motif-glyph: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 8'%3E%3Cpath d='M0 4c3 0 3-3 6-3s3 3 6 3 3-3 6-3 3 3 6 3 3-3 6-3 3 3 6 3' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+/* ---------- Reset ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+/* `hidden` must win over component display rules (flex/grid). */
+[hidden] { display: none !important; }
+* { margin: 0; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--header-h) + 1rem); }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.7;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow-x: clip;
+}
+img, picture, video, svg, iframe { display: block; max-width: 100%; }
+img { height: auto; }
+input, button, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+p, h1, h2, h3, h4 { overflow-wrap: break-word; }
+ul[role="list"], ol[role="list"] { list-style: none; padding-block: 0; }
+ul[role="list"]:not(.container), ol[role="list"]:not(.container) { padding-inline: 0; }
+
+:lang(ar) body, html[lang='ar'] body { font-family: var(--font-body-ar); line-height: 1.85; }
+
+/* ---------- Typography ---------- */
+h1, h2, h3, .display {
+  font-family: var(--font-display);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+h4 { font-family: var(--font-body); font-weight: 600; font-size: var(--fs-h4); line-height: 1.3; }
+h1 { font-size: var(--fs-h1); }
+h2 { font-size: var(--fs-h2); }
+h3 { font-size: var(--fs-h3); line-height: 1.15; }
+html[lang='ar'] :is(h1, h2, h3, .display) { font-family: var(--font-display-ar); font-weight: 600; line-height: 1.4; letter-spacing: 0; }
+html[lang='ar'] :is(h1, h2, .display) em { font-style: normal; }
+html[lang='ar'] h1 { font-size: calc(var(--fs-h1) * 0.82); }
+html[lang='ar'] h2 { font-size: calc(var(--fs-h2) * 0.85); }
+em, .italic { font-style: italic; }
+/* Highlighted words in headings carry the signature blue. */
+h1 em, h2 em, .display em { font-weight: 400; color: var(--accent); }
+h3 em { color: var(--accent); }
+
+.eyebrow {
+  display: inline-flex; align-items: center; gap: 0.75em;
+  font-family: var(--font-body);
+  font-size: var(--fs-eyebrow);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+/* The wave glyph — the brand's small signature, drawn in coral blue. */
+.eyebrow::before { content: ''; width: 2.25rem; height: 0.5rem; flex: none; background: var(--accent-fill); -webkit-mask: var(--motif-glyph) center / contain no-repeat; mask: var(--motif-glyph) center / contain no-repeat; }
+html[lang='ar'] .eyebrow { letter-spacing: 0; font-size: 0.875rem; }
+.eyebrow.light { --accent: var(--coral-blue); }
+
+.lead { font-size: var(--fs-lead); line-height: 1.6; color: var(--text-muted); max-width: var(--max-text); }
+::selection { background: var(--coral-blue); color: var(--abyss); }
+.prose { max-width: var(--max-text); }
+.prose > * + * { margin-top: 1.1em; }
+.muted { color: var(--text-muted); }
+.small { font-size: var(--fs-small); }
+
+/* ---------- Layout ---------- */
+.container { width: 100%; max-width: var(--max); margin-inline: auto; padding-inline: var(--gutter); }
+.container.narrow { max-width: 62rem; }
+.section { padding-block: var(--section); }
+.section.tight { padding-block: calc(var(--section) * 0.6); }
+/* Section contexts: each sets its background and remaps the semantic roles,
+   so components inside simply use --accent, --text-muted and so on. */
+.on-dark {
+  --section-bg: var(--ocean);
+  --text: var(--ivory);
+  --text-muted: var(--text-inverse-muted);
+  --accent: var(--coral-blue);
+  --accent-strong: var(--aqua);
+  --accent-tint: rgb(16 172 235 / 0.16);
+  --accent-warm: var(--coral-soft);
+  --line: var(--line-light);
+  --focus: var(--aqua);
+  --action-hover-bg: #fff;
+  --action-hover-fg: var(--abyss);
+  background: var(--section-bg); color: var(--ivory);
+}
+.on-dark.deep { --section-bg: var(--abyss); }
+.on-aqua { --section-bg: var(--bg-aqua); background: var(--section-bg); }
+.on-sand { --section-bg: var(--bg-alt); background: var(--section-bg); }
+.on-shell { --section-bg: var(--surface); background: var(--section-bg); }
+.on-dark .lead { color: var(--text-inverse-muted); }
+.stack > * + * { margin-top: var(--stack, 1.25rem); }
+.section-head { display: grid; gap: var(--s-4); margin-bottom: clamp(2.5rem, 2rem + 2vw, 4.5rem); }
+.section-head.split { grid-template-columns: 1fr; align-items: end; }
+@media (min-width: 900px) {
+  .section-head.split { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-8); }
+}
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  --btn-bg: var(--action-bg); --btn-fg: var(--action-fg); --btn-bd: var(--action-bg);
+  --btn-hover: var(--action-hover-bg); --btn-hover-fg: var(--action-hover-fg);
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6em;
+  min-height: 48px; padding: 0.85em 1.6em;
+  font-family: var(--font-body); font-size: 0.8125rem; font-weight: 600;
+  letter-spacing: 0.16em; text-transform: uppercase; text-decoration: none; line-height: 1.2;
+  color: var(--btn-fg); background: var(--btn-bg); border: 1px solid var(--btn-bd); border-radius: var(--radius);
+  overflow: hidden; isolation: isolate;
+  transition: color var(--t-med) var(--ease), border-color var(--t-med) var(--ease), background-color var(--t-med) var(--ease);
+}
+html[lang='ar'] .btn { letter-spacing: 0; font-size: 0.9375rem; }
+.btn::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: var(--btn-hover);
+  transform: scaleX(0); transform-origin: right;
+  transition: transform var(--t-med) var(--ease);
+}
+.btn:hover { color: var(--btn-hover-fg); border-color: var(--btn-hover); }
+.btn:hover::after { transform: scaleX(1); transform-origin: left; }
+html[dir='rtl'] .btn::after { transform-origin: left; }
+html[dir='rtl'] .btn:hover::after { transform-origin: right; }
+.btn { transition: color var(--t-med) var(--ease), border-color var(--t-med) var(--ease), background-color var(--t-med) var(--ease), transform var(--t-fast) var(--ease); }
+.btn:active { transform: scale(0.98); }
+.btn svg { width: 1.1em; height: 1.1em; flex: none; transition: transform var(--t-med) var(--ease); }
+.btn:hover svg.arrow { transform: translateX(4px); }
+html[dir='rtl'] .btn svg.arrow { transform: scaleX(-1); }
+html[dir='rtl'] .btn:hover svg.arrow { transform: scaleX(-1) translateX(4px); }
+
+/* Secondary: outlined in the current text colour, fills with ocean on hover. */
+.btn.ghost { --btn-bg: transparent; --btn-fg: var(--text); --btn-bd: currentColor; --btn-hover: var(--ocean); --btn-hover-fg: #fff; }
+/* On photography / dark sections: white outline, fills with coral blue. */
+.btn.light { --btn-bg: transparent; --btn-fg: #fff; --btn-bd: rgb(255 255 255 / 0.7); --btn-hover: var(--coral-blue); --btn-hover-fg: var(--abyss); }
+/* Deep variant for a second solid action beside the primary. */
+.btn.sea { --btn-bg: var(--ocean); --btn-fg: #fff; --btn-bd: var(--ocean); --btn-hover: var(--abyss); --btn-hover-fg: #fff; }
+.btn.block { width: 100%; }
+
+.link-arrow {
+  display: inline-flex; align-items: center; gap: 0.6em;
+  font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;
+  text-decoration: none; padding-block: 0.6em; border-bottom: 1px solid currentColor;
+  background: linear-gradient(var(--accent-fill), var(--accent-fill)) 0 100% / 0 2px no-repeat;
+  transition: background-size var(--t-med) var(--ease), color var(--t-fast);
+}
+/* Coral-blue rule draws in beneath the link on hover. */
+.link-arrow:hover { background-size: 100% 2px; color: var(--accent); }
+html[dir='rtl'] .link-arrow { background-position: 100% 100%; }
+html[lang='ar'] .link-arrow { letter-spacing: 0; font-size: 0.9375rem; }
+.link-arrow svg { width: 1.1em; transition: transform var(--t-med) var(--ease); }
+.link-arrow:hover svg { transform: translateX(4px); }
+html[dir='rtl'] .link-arrow svg { transform: scaleX(-1); }
+html[dir='rtl'] .link-arrow:hover svg { transform: scaleX(-1) translateX(4px); }
+
+/* ---------- Focus ---------- */
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.hero :focus-visible { outline-color: #fff; }
+.skip-link {
+  position: fixed; top: 0.5rem; inset-inline-start: 0.5rem; z-index: 200;
+  padding: 0.75rem 1rem; background: var(--abyss); color: #fff; transform: translateY(-200%);
+}
+.skip-link:focus { transform: none; }
+
+/* ---------- Media ---------- */
+.grain { position: relative; }
+.grain::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background-image: var(--grain); background-size: 160px; opacity: 0.16; mix-blend-mode: overlay; }
+.caption { font-size: 0.8125rem; color: var(--text-muted); letter-spacing: 0.02em; }
+.on-dark .caption { color: var(--text-inverse-soft); }
+/* Italic numerals are the one warm note: the logo's coral ring. */
+.num { font-family: var(--font-display); font-style: italic; font-weight: 400; color: var(--accent-warm); font-size: 1.125rem; letter-spacing: 0; }
+
+/* ---------- Brand motifs ---------- */
+/* Wave edge: the section's top becomes a soft water contour that rises into
+   the section above. The section must not clip overflow at its top. */
+.wave-top { position: relative; }
+.wave-top::before {
+  content: ''; position: absolute; inset-inline: 0; bottom: calc(100% - 1px); height: clamp(14px, 2.6vw, 40px); z-index: 1; pointer-events: none;
+  background: var(--section-bg); -webkit-mask: var(--motif-wave) bottom / 100% 100% no-repeat; mask: var(--motif-wave) bottom / 100% 100% no-repeat;
+}
+html[dir='rtl'] .wave-top::before { transform: scaleX(-1); }
+/* Light on water: a faint network of sunlight, as on a sandy sea floor.
+   Static on purpose — animating it would repaint the whole section. */
+.caustics { position: relative; isolation: isolate; }
+.caustics::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: var(--motif-caustics) 0 0 / 960px 640px; opacity: 0.05; mix-blend-mode: screen;
+}
+/* Arched frame — the Sinai arches of the resort's own architecture. */
+.arch { border-radius: 999px 999px var(--radius) var(--radius) / 34% 34% var(--radius) var(--radius); }
+/* Signature rule: a short coral-blue line that marks key headings and cards. */
+.rule { display: block; width: 3rem; height: 2px; background: var(--accent-fill); border: 0; }
+
+/* Horizontal rails: native scroll + snap, keyboard-scrollable, no hijacking. */
+.rail { display: grid; grid-auto-flow: column; gap: var(--s-4); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; --rail-pad: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter))); scroll-padding-inline: var(--rail-pad); padding-inline: var(--rail-pad); padding-bottom: var(--s-3); scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+ul[role='list'].rail { padding-inline: var(--rail-pad); }
+.rail > * { scroll-snap-align: start; }
+.rail-nav { display: flex; gap: var(--s-2); }
+.rail-btn { width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; opacity: 0.85; transition: background-color var(--t-med) var(--ease), color var(--t-med) var(--ease), opacity var(--t-fast); }
+.rail-btn:hover { background: var(--coral-blue); border-color: var(--coral-blue); color: var(--abyss); opacity: 1; }
+.rail-btn:disabled { opacity: 0.3; pointer-events: none; }
+.rail-btn svg { width: 18px; }
+.rail-btn.prev svg { transform: scaleX(-1); }
+html[dir='rtl'] .rail-btn.prev svg { transform: none; }
+html[dir='rtl'] .rail-btn.next svg { transform: scaleX(-1); }
+/* Loading placeholder for photos: a still lagoon tint, not grey. */
+.media { position: relative; overflow: hidden; background: var(--lagoon-mist); }
+.on-dark .media { background: var(--ocean-2); }
+.media > picture { display: block; width: 100%; height: 100%; }
+.media img { width: 100%; height: 100%; object-fit: cover; }
+/* Credit for a licensed (non-property) photo, legible next to the image as its licence asks. */
+.photo-credit { position: absolute; inset-block-start: 0.5rem; inset-inline-end: 0.5rem; z-index: 2; max-width: calc(100% - 1rem); padding: 0.15rem 0.45rem; border-radius: 2px; background: rgb(11 31 44 / 0.62); color: #fff; font-size: 0.6875rem; line-height: 1.4; letter-spacing: 0.01em; pointer-events: none; text-align: end; }
+html[lang='ar'] .photo-credit { direction: ltr; }
+.photo-credit .nw { white-space: nowrap; }
+/* Full-bleed photos sit under the fixed header and above a wave: credit bottom corner, clear of both. */
+.photo-credit.art-credit { inset-block-start: auto; inset-block-end: clamp(3.5rem, 2rem + 4vw, 6rem); }
+.media.zoom img { transition: transform 1.4s var(--ease); }
+@media (hover: hover) { .zoom-parent:hover .media.zoom img { transform: scale(1.045); } }
+/* Sunlight passing over water: a soft band of light sweeps photos on hover. */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .media.zoom::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(105deg, transparent 35%, rgb(255 255 255 / 0.18) 50%, transparent 65%) -150% 0 / 250% 100% no-repeat; transition: background-position 1.4s var(--ease); }
+  .zoom-parent:hover .media.zoom::after { background-position: 150% 0; }
+}
+
+/* ---------- Reveal motion ----------
+   Content is visible by default; motion is only added when JS is
+   running and the visitor has not asked for reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity var(--t-slow) var(--ease), transform var(--t-slow) var(--ease); transition-delay: var(--delay, 0ms); }
+  .js [data-reveal='mask'] { opacity: 1; transform: none; clip-path: inset(0 0 100% 0); transition: clip-path 1.3s var(--ease); transition-delay: var(--delay, 0ms); }
+  .js [data-reveal='mask'] img { transform: scale(1.12); transition: transform 1.8s var(--ease); transition-delay: var(--delay, 0ms); }
+  .js [data-reveal].is-in { opacity: 1; transform: none; }
+  .js [data-reveal='mask'].is-in { clip-path: inset(0 0 0 0); }
+  .js [data-reveal='mask'].is-in img { transform: none; }
+  .js [data-reveal='lines'] { opacity: 1; transform: none; }
+  .js [data-reveal='lines'] .line > span { display: inline-block; transform: translateY(105%); transition: transform 1.1s var(--ease); transition-delay: calc(var(--delay, 0ms) + var(--i, 0) * 90ms); }
+  .js [data-reveal='lines'].is-in .line > span { transform: none; }
+  .js [data-reveal='fade'] { transform: none; }
+}
+.line { display: block; overflow: hidden; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+
+/* ---------- Forms ---------- */
+.field { display: grid; gap: 0.4rem; align-content: start; }
+.field label, .field legend { font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; }
+.field .hint { font-size: 0.8125rem; color: var(--text-muted); }
+.input {
+  width: 100%; min-height: 50px; padding: 0.75rem 0.9rem;
+  background: var(--surface); color: var(--abyss); border: 1px solid rgb(11 31 44 / 0.14); border-bottom-color: rgb(11 31 44 / 0.4); border-radius: var(--radius);
+  transition: border-color var(--t-fast) var(--ease), box-shadow var(--t-fast) var(--ease);
+}
+.input:hover { border-color: rgb(11 31 44 / 0.35); }
+.input:focus { outline: none; border-color: var(--reef); box-shadow: 0 0 0 3px rgb(16 172 235 / 0.25); }
+.input[aria-invalid='true'] { border-color: var(--error); }
+textarea.input { min-height: 8rem; resize: vertical; }
+.field-error { font-size: 0.8125rem; color: var(--error); font-weight: 500; }
+.field-error:empty { display: none; }
+
+/* ---------- Promotion (Admin → Website content → Site settings) and analytics consent ---------- */
+.promo-bar, .consent {
+  position: fixed; z-index: 60; inset-inline: var(--s-3); bottom: calc(76px + env(safe-area-inset-bottom));
+  background: var(--ocean); color: var(--text-inverse); border-radius: var(--radius-lg);
+  box-shadow: 0 12px 40px rgb(var(--shade) / 0.3); font-size: 0.875rem;
+}
+.promo-bar[hidden] { display: none; }
+.promo-bar { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); }
+.promo-bar p { margin: 0; flex: 1; }
+.promo-bar a { color: var(--aqua); font-weight: 600; }
+.promo-close { background: none; border: 0; color: inherit; font-size: 1.4rem; line-height: 1; min-width: 44px; min-height: 44px; cursor: pointer; }
+.consent { z-index: 70; display: grid; gap: var(--s-3); padding: var(--s-5); }
+.consent p { margin: 0; }
+.consent-title { font-weight: 700; font-size: 1rem; }
+.consent-body { color: var(--text-inverse-muted); }
+.consent-body a { color: var(--aqua); }
+.consent-actions { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: flex-end; }
+.consent .btn.ghost { --btn-fg: #fff; --btn-hover: #fff; --btn-hover-fg: var(--abyss); }
+@media (min-width: 900px) {
+  .promo-bar, .consent { bottom: var(--s-5); max-width: 26rem; }
+  .promo-bar { inset-inline: var(--s-5) auto; }
+  .consent { inset-inline: auto var(--s-5); }
+}
