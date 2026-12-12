@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+raw/old-site/images/
+raw/old-site/html/
+raw/*.log
+reports/lighthouse/*.json
+reports/lighthouse-*/
+
+photo-originals/
+.qa-tmp/
+
+# Secrets and local state (never commit)
+*.pem
+*.key
+*.p12
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
