@@ -1,0 +1,43 @@
+// Country calling codes offered in the enquiry form's phone field. `regions`
+// are ISO 3166 codes used to preselect the visitor's likely code from the
+// browser language (e.g. "de-DE" → +49); visitors can always change it.
+import type { L } from '../i18n';
+
+export const dialCodes: { code: string; name: L; regions: string[] }[] = [
+  { code: '+20', name: { en: 'Egypt', ar: 'مصر' }, regions: ['EG'] },
+  { code: '+44', name: { en: 'United Kingdom', ar: 'المملكة المتحدة' }, regions: ['GB'] },
+  { code: '+49', name: { en: 'Germany', ar: 'ألمانيا' }, regions: ['DE'] },
+  { code: '+39', name: { en: 'Italy', ar: 'إيطاليا' }, regions: ['IT'] },
+  { code: '+33', name: { en: 'France', ar: 'فرنسا' }, regions: ['FR'] },
+  { code: '+7', name: { en: 'Russia / Kazakhstan', ar: 'روسيا / كازاخستان' }, regions: ['RU', 'KZ'] },
+  { code: '+380', name: { en: 'Ukraine', ar: 'أوكرانيا' }, regions: ['UA'] },
+  { code: '+48', name: { en: 'Poland', ar: 'بولندا' }, regions: ['PL'] },
+  { code: '+420', name: { en: 'Czechia', ar: 'التشيك' }, regions: ['CZ'] },
+  { code: '+40', name: { en: 'Romania', ar: 'رومانيا' }, regions: ['RO'] },
+  { code: '+36', name: { en: 'Hungary', ar: 'المجر' }, regions: ['HU'] },
+  { code: '+31', name: { en: 'Netherlands', ar: 'هولندا' }, regions: ['NL'] },
+  { code: '+32', name: { en: 'Belgium', ar: 'بلجيكا' }, regions: ['BE'] },
+  { code: '+41', name: { en: 'Switzerland', ar: 'سويسرا' }, regions: ['CH'] },
+  { code: '+43', name: { en: 'Austria', ar: 'النمسا' }, regions: ['AT'] },
+  { code: '+34', name: { en: 'Spain', ar: 'إسبانيا' }, regions: ['ES'] },
+  { code: '+30', name: { en: 'Greece', ar: 'اليونان' }, regions: ['GR'] },
+  { code: '+90', name: { en: 'Türkiye', ar: 'تركيا' }, regions: ['TR'] },
+  { code: '+353', name: { en: 'Ireland', ar: 'أيرلندا' }, regions: ['IE'] },
+  { code: '+45', name: { en: 'Denmark', ar: 'الدنمارك' }, regions: ['DK'] },
+  { code: '+46', name: { en: 'Sweden', ar: 'السويد' }, regions: ['SE'] },
+  { code: '+47', name: { en: 'Norway', ar: 'النرويج' }, regions: ['NO'] },
+  { code: '+358', name: { en: 'Finland', ar: 'فنلندا' }, regions: ['FI'] },
+  { code: '+966', name: { en: 'Saudi Arabia', ar: 'السعودية' }, regions: ['SA'] },
+  { code: '+971', name: { en: 'United Arab Emirates', ar: 'الإمارات' }, regions: ['AE'] },
+  { code: '+965', name: { en: 'Kuwait', ar: 'الكويت' }, regions: ['KW'] },
+  { code: '+974', name: { en: 'Qatar', ar: 'قطر' }, regions: ['QA'] },
+  { code: '+973', name: { en: 'Bahrain', ar: 'البحرين' }, regions: ['BH'] },
+  { code: '+968', name: { en: 'Oman', ar: 'عُمان' }, regions: ['OM'] },
+  { code: '+962', name: { en: 'Jordan', ar: 'الأردن' }, regions: ['JO'] },
+  { code: '+961', name: { en: 'Lebanon', ar: 'لبنان' }, regions: ['LB'] },
+  { code: '+964', name: { en: 'Iraq', ar: 'العراق' }, regions: ['IQ'] },
+  { code: '+972', name: { en: 'Israel', ar: 'إسرائيل' }, regions: ['IL'] },
+  { code: '+1', name: { en: 'United States / Canada', ar: 'الولايات المتحدة / كندا' }, regions: ['US', 'CA'] },
+  { code: '+86', name: { en: 'China', ar: 'الصين' }, regions: ['CN'] },
+  { code: '+91', name: { en: 'India', ar: 'الهند' }, regions: ['IN'] },
+];
