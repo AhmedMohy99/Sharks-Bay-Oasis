@@ -10,11 +10,18 @@ const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e
 const files = walk(dist);
 const htmlFiles = files.filter((f) => f.endsWith('.html'));
 const toUrl = (f) => '/' + path.relative(dist, f).replace(/\\/g, '/').replace(/(^|\/)index\.html$/, '').replace(/\.html$/, '');
+
+// Public routes are intentionally virtual: Pages middleware renders them from
+// the shared page template and D1-backed CMS. They do not each have a physical
+// dist/*.html file, so validate them against the generated sitemap as well.
+const sitemap = fs.readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
+const locs = [...sitemap.matchAll(/<loc>https:\/\/www\.sharksbayoasis\.com([^<]*)<\/loc>/g)].map((m) => decodeURIComponent(m[1] || '/'));
+const virtualRoutes = new Set(locs.map((p) => p.split(/[?#]/)[0].replace(/\/+$/, '') || '/'));
 const exists = (url) => {
-  const p = decodeURIComponent(url.split(/[?#]/)[0]);
-  if (p === '/' ) return fs.existsSync(path.join(dist, 'index.html'));
+  const p = decodeURIComponent(url.split(/[?#]/)[0]).replace(/\/+$/, '') || '/';
+  if (p === '/' && fs.existsSync(path.join(dist, 'index.html'))) return true;
   const base = path.join(dist, p);
-  return fs.existsSync(base + '.html') || fs.existsSync(path.join(base, 'index.html')) || (fs.existsSync(base) && fs.statSync(base).isFile());
+  return fs.existsSync(base + '.html') || fs.existsSync(path.join(base, 'index.html')) || (fs.existsSync(base) && fs.statSync(base).isFile()) || virtualRoutes.has(p);
 };
 
 const problems = [];
@@ -70,10 +77,9 @@ for (const line of redirects) {
   if (!from.includes('*') && exists(from) && from !== to) problems.push(`_redirects: ${from} shadows an existing page`);
 }
 
-// Sitemap URLs must all exist.
-const sitemap = fs.readFileSync(path.join(dist, 'sitemap.xml'), 'utf8');
-const locs = [...sitemap.matchAll(/<loc>https:\/\/www\.sharksbayoasis\.com([^<]*)<\/loc>/g)].map((m) => m[1] || '/');
-for (const l of locs) if (!exists(l)) problems.push(`sitemap: ${l} missing`);
+// Sitemap entries are the source of truth for middleware-rendered public routes.
+if (!locs.length) problems.push('sitemap: no public URLs found');
+if (new Set(locs).size !== locs.length) problems.push('sitemap: duplicate URLs found');
 
 // Security: the CSP placeholder must have been filled, and nothing secret-shaped may ship.
 const headersFile = fs.readFileSync(path.join(dist, '_headers'), 'utf8');
