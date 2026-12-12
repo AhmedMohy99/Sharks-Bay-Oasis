@@ -4,7 +4,7 @@ import { defineConfig } from 'astro/config';
 // Static output: every page is pre-rendered HTML served from Cloudflare's edge.
 // The only server-side code is the reservation enquiry endpoint in /functions.
 export default defineConfig({
-  site: 'https://www.sharksbayoasis.com',
+  site: 'https://sharksbayoasis.com',
   trailingSlash: 'never',
   build: { format: 'file', inlineStylesheets: 'always' },
   // Locales are handled by src/i18n + a [...locale] route segment
