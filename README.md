@@ -16,7 +16,7 @@ English (`/`) and Arabic, right-to-left (`/ar`), plus the staff admin at `/admin
 | Styling | Plain CSS (`src/styles/global.css` and component `<style>` blocks); no CSS framework |
 | Fonts | `@fontsource` packages: Cormorant Garamond, Manrope, El Messiri, IBM Plex Sans Arabic |
 | Images | `astro:assets` + `sharp` (AVIF/WebP/JPEG at build time) |
-| Hosting | Cloudflare Pages (direct upload with Wrangler, **not** connected to Git) |
+| Hosting | Cloudflare Pages (published by GitHub Actions using Wrangler; the Pages project is not Git-connected) |
 | Server code | Cloudflare Pages Functions (`functions/`, shared code in `src/server/`) |
 | Database | Cloudflare D1 (`migrations/`) |
 | Storage | Cloudflare KV: `RATE_LIMIT` (enquiry limits) and `MEDIA` (admin media library) |
@@ -116,11 +116,11 @@ into the existing Cloudflare Pages project `sharks-bay-oasis-website`:
 
 | You push to | Result |
 |---|---|
-| `main` | **Production**: the live website is rebuilt and updated within a few minutes |
-| any other branch | Nothing runs and nothing is deployed |
+| Pull requests targeting `main` | Build and QA checks only; no production deployment |
+| `main` | **Production**: build, QA, then deploy to `sharks-bay-oasis-website` |
+| Other branches | No automatic production deployment |
 
-Each run installs, builds, runs `scripts/check-build.mjs` and deploys only if every step passes.
-Follow progress in the repository's **Actions** tab.
+Pull-request runs install, build and run `scripts/check-build.mjs` without publishing. A push or manual run on `main` deploys only after every check passes. The weekly scheduled run rebuilds and refreshes the Astro image cache but does **not** publish. Follow progress in the repository's **Actions** tab.
 
 **Recommended workflow for a change:**
 
@@ -140,10 +140,10 @@ Settings → Secrets and variables → Actions holds:
 
 - secret `CLOUDFLARE_API_TOKEN`: a Cloudflare API token limited to *Account → Cloudflare Pages → Edit*. Never put it in code.
 - secret `CLOUDFLARE_ACCOUNT_ID`
-- variable `DEPLOY_ENABLED`: the master switch. Only `true` deploys. Set it to anything else to pause all deployments while builds and checks keep running on main.
 
-The first build on a fresh runner encodes every photo (about 75 minutes). The encoded images are
-cached, so later builds take a few minutes. A weekly scheduled run keeps that cache from expiring.
+Both secrets are required for a production deployment. If either is missing, the deploy step fails with a clear error; there is no `DEPLOY_ENABLED` variable.
+
+The first build on a fresh runner encodes every photo (about 75 minutes). The encoded images are cached, so later builds take a few minutes. A weekly scheduled build refreshes this cache without deploying.
 
 A preview link can still be made by hand with your own Cloudflare login (it never touches production):
 
