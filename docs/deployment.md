@@ -5,9 +5,9 @@
 | Need | Solution | Why |
 |---|---|---|
 | Fast pages worldwide | Static HTML on Cloudflare's CDN | No server to render pages, so TTFB is just the edge cache |
-| Enquiry delivery | One Pages Function (`/api/enquiry`) + Resend email API | The only dynamic need; no database to secure or back up |
+| Enquiry delivery | Pages Functions + D1 + Resend email API | Enquiries are stored in D1 for the staff reservations dashboard and optionally emailed |
 | Spam protection | Honeypot + minimum fill time + per-IP rate limit + optional Turnstile | Invisible to guests by default |
-| Content updates | Typed content files in Git (see `content-editing.md`) | No CMS attack surface, no runtime cost |
+| Content updates | Typed content files in Git plus D1-backed admin CMS | Staff edits are stored in D1 and applied by the Pages middleware |
 
 ## 1. Existing Pages project and domain
 
@@ -17,7 +17,7 @@ The intended public domain is **`https://sharksbayoasis.com/`** (apex). Add both
 
 The canonical URL is configured in `astro.config.mjs`. Cloudflare must have the custom domains attached in the Pages dashboard before relying on DNS records. Preserve existing mail-related DNS records when changing DNS. Turn on **Always Use HTTPS**.
 
-The repository workflow requires GitHub Actions secrets `CLOUDFLARE_API_TOKEN` (Account → Cloudflare Pages → Edit) and `CLOUDFLARE_ACCOUNT_ID`. Pull requests run build and QA only; only `main` publishes to production. The weekly schedule refreshes the build cache but does not publish.
+The repository workflow requires GitHub Actions secrets `CLOUDFLARE_API_TOKEN` (Account → Cloudflare Pages → Edit and D1 → Edit) and `CLOUDFLARE_ACCOUNT_ID`. Pull requests run build and QA only; pushes to `main` apply pending production D1 migrations and then publish. The weekly schedule refreshes the build cache but does not publish.
 
 `wrangler.toml` already declares `pages_build_output_dir`, the non-secret vars, and the optional KV binding.
 
@@ -65,4 +65,4 @@ Another provider can be swapped in by changing the `fetch` call in `functions/ap
 
 ## Backup & recovery
 
-All content and code live in Git, so every Cloudflare deployment is immutable and can be rolled back in one click (Pages → Deployments → *Rollback*). There is no database. Enquiries live in the reservations mailbox; back that mailbox up as part of normal email retention.
+Code and static content live in Git. Admin accounts, enquiries, analytics and CMS edits live in Cloudflare D1; media bytes and rate-limit counters live in KV. Back up the production D1 database and the reservations mailbox as part of normal operations. A Pages rollback restores application code but does not roll back database migrations; migrations must remain backward-compatible with the previous deployed code.

@@ -120,7 +120,7 @@ into the existing Cloudflare Pages project `sharks-bay-oasis-website`:
 | `main` | **Production**: build, QA, then deploy to `sharks-bay-oasis-website` |
 | Other branches | No automatic production deployment |
 
-Pull-request runs install, build and run `scripts/check-build.mjs` without publishing. A push or manual run on `main` deploys only after every check passes. The weekly scheduled run rebuilds and refreshes the Astro image cache but does **not** publish. Follow progress in the repository's **Actions** tab.
+Pull-request runs install, build and run `scripts/check-build.mjs` without publishing. A push or manual run on `main` applies any pending files in `migrations/` to the production D1 database, then deploys only if the migrations and all build checks pass. The weekly scheduled run rebuilds and refreshes the Astro image cache but does **not** publish. Follow progress in the repository's **Actions** tab.
 
 **Recommended workflow for a change:**
 
@@ -154,7 +154,7 @@ npx wrangler pages deploy dist --project-name sharks-bay-oasis-website --branch 
 > ⚠️ `npm run deploy` runs `wrangler pages deploy dist` without `--branch`. Wrangler then picks the
 > branch from your current Git branch, which can publish to **production**. Use the pipeline instead.
 
-The pipeline never changes the database. Run migrations by hand (staging first, production only with approval):
+Production migrations are applied automatically by the `main` deployment workflow, after build checks and immediately before publishing. The Cloudflare API token therefore needs D1 edit permissions in addition to Pages edit permissions. To apply migrations to the isolated preview database manually (after confirming the staging database ID in `wrangler.toml`):
 
 ```bash
 npx wrangler d1 migrations apply sbo-site-staging --remote --env preview
