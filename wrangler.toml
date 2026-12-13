@@ -25,7 +25,7 @@ id = "9824de94a53149e9b687bb3621404933"
 [[d1_databases]]
 binding = "DB"
 database_name = "sbo-site"
-database_id = "d91eee61-3a17-46e4-a341-a417337891bc"
+database_id = "98c31a35-8760-4aff-bf29-e937af2bcdf4"
 migrations_dir = "migrations"
 
 [[env.preview.d1_databases]]
