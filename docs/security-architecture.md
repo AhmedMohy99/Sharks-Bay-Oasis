@@ -1,97 +1,66 @@
 # Security architecture
 
-How the Shark's Bay Oasis website is built, where guest data goes, and which control
-protects each step. Findings and test evidence are in `security-audit.md`.
+This document describes the current Shark's Bay Oasis Pages application. The source of truth for runtime behavior is the code under `functions/` and `src/server/`; review it when changing this document.
 
-## 1. Components
+## 1. Components and trust boundaries
 
-```
- Visitor's browser
-   │  HTTPS only (HTTP → 301 → HTTPS; HSTS 1 year)
-   ▼
- Cloudflare edge — Pages project "sharks-bay-oasis-website"
-   ├── Static files (53 pre-rendered HTML pages, CSS, JS, images, fonts)
-   │     headers from dist/_headers: CSP (hash-based), HSTS, nosniff, XFO DENY,
-   │     Referrer-Policy, COOP, Permissions-Policy
-   │
-   ├── Pages Function  POST /api/enquiry ───────────────┐
-   │     validation, abuse controls, email rendering     │ HTTPS + Bearer secret
-   │                                                     ▼
-   │                                          Resend email API  ──►  reservation@sharksbayoasis.com
-   │                                          (only when RESEND_API_KEY is set)
-   │
-   ├── Pages Function  POST /api/csp-report  → sanitised log line
-   │
-   ├── KV namespace "sbo-rate-limit" bound as RATE_LIMIT (durable rate limits +
-   │     duplicate detection; hashed keys only, 1-hour expiry) — active since 2026-11-01
-   │
-   └── Optional, not yet configured:
-         Cloudflare Turnstile siteverify (bot check)
+- Cloudflare Pages serves the pre-rendered Astro site and its static assets.
+- `functions/_middleware.ts` applies published D1-backed CMS content to public pages.
+- `POST /api/enquiry` validates guest enquiries, applies abuse controls, stores accepted enquiries in production D1 and optionally sends an email through Resend.
+- `/api/admin/*` is the authenticated administration API. Authentication, role checks, CSRF and audit logging are implemented in `src/server/auth.ts` and `src/server/admin-api.ts`.
+- `/media/*` serves media-library objects using the `MEDIA` KV binding.
+- `/api/collect` handles consent-based analytics; `/api/csp-report` receives sanitised CSP reports.
+- D1 stores admin users, hashed session tokens, audit events, settings, enquiries, enquiry events, analytics and CMS documents.
+- KV stores media bytes and rate-limit/duplicate-detection keys. Production and preview use separate namespaces.
 
- Third parties loaded in the browser, only after a click:
-   Google Maps iframe (www.google.com), YouTube-nocookie iframes, i.ytimg.com thumbnails
-```
+Production resources must never be used by preview deployments. The binding names consumed by Functions are `DB`, `MEDIA` and `RATE_LIMIT`.
 
-- **No database, no user accounts, no admin panel, no server-side rendering.** The attack surface is the two Functions and the static files.
-- The Functions bundle has **no third-party runtime dependencies**. They import only `src/lib/enquiry.ts`, the same validation module the form uses.
-- Deployment is a direct upload with Wrangler from the developer's machine. There is no Git integration or CI.
+## 2. Guest enquiry data flow
 
-## 2. Guest data flow (reservation and contact enquiries)
+1. The browser submits a same-origin JSON request to `/api/enquiry` over HTTPS.
+2. The Function enforces content type, a streamed body-size limit, strict JSON parsing, origin checks, a honeypot and a minimum form-fill time.
+3. It applies per-IP and per-email rate limits using hashed identifiers, checks duplicate submission IDs and validates the submitted fields server-side.
+4. If configured, Turnstile is verified server-side; a failed or unavailable configured challenge is rejected.
+5. A valid enquiry is stored in D1. The Admin → Reservations area reads this record. Enquiry details are not sent to analytics.
+6. If `RESEND_API_KEY`, `ENQUIRY_TO` and `ENQUIRY_FROM` are configured, a notification is sent through Resend. Email failure does not erase the stored enquiry; the email status is recorded.
+7. The API returns success only when the enquiry has been stored or accepted by the configured email provider.
 
-| Step | Where | Data | Controls |
-|---|---|---|---|
-| 1. Guest fills the form | Browser | Name, email, phone, dates, guests, child ages, apartment, message | Client validation (UX only). The draft is kept in `sessionStorage` for that tab and cleared on success. No personal data goes to analytics or URLs (only dates, guests and apartment can be pre-filled through the URL). |
-| 2. Submit | Browser → `/api/enquiry` | JSON, same origin | HTTPS; `submissionId` (random UUID) for duplicate protection; hidden honeypot and `startedAt` |
-| 3. Request gate | Function | Headers, size | Same-origin check (`Origin`, `Sec-Fetch-Site`) → 403; `Content-Type` must be `application/json` → 415; streamed body capped at 16 KB → 413; strict UTF-8 JSON object → 400 |
-| 4. Abuse controls | Function | – | Honeypot → silent drop; < 2.5 s or missing timestamp → 400 `too_fast`; 5 per hour per IP (key = SHA-256 of the IP, raw IP never stored) → 429; Turnstile siteverify when enabled (fails closed, hostname checked) |
-| 5. Strict validation | Function, `parse()` | All fields | Field allowlist (unknown field or wrong type → 400); exact types, ranges, real dates and length limits → 422 with field names only |
-| 6. Per-guest limit and duplicates | Function | Email (hashed) | 3 per hour per email address → 429; a previously delivered `submissionId` → `200 duplicate:true` |
-| 7. Delivery | Function → Resend | Rendered email | Secret API key only in the `Authorization` header; values HTML-escaped; subject on one line; `reply_to` is the validated email; `Idempotency-Key` = `submissionId`; 10 s timeout |
-| 8. Response | Function → browser | `{ok}` or an error code | Success **only** if Resend accepted the message. Errors are generic and never include internals. API headers: `no-store`, `nosniff`, `CSP default-src 'none'` |
-| 9. At rest | Hotel's mailbox | Full enquiry | **The only place guest data is stored.** Access is whoever can read `reservation@sharksbayoasis.com`. The website keeps no copy. |
+The D1 database is therefore a system of record for enquiries. The reservations mailbox may also hold notification copies; it is not the only storage location. Apply an appropriate retention policy to D1 records and mailbox copies.
 
-**Logging:** the Functions write structured events (for example `enquiry_rate_limited`,
-`enquiry_invalid` with field *names*, and `csp_violation` with the blocked *origin*). No
-names, emails, phone numbers, messages, IP addresses, tokens or keys are ever logged.
-Logs are visible live in Cloudflare → Workers & Pages → sharks-bay-oasis-website →
-Deployments → (the production deployment) → Functions → Real-time Logs. They are not stored
-unless Logpush or Workers Logs is configured (see the checklist).
+## 3. Admin authentication
 
-**Retention:** the site keeps no enquiry data. KV entries are an IP or email hash with
-a counter (expires after 1 hour) and the submission ID (expires after 1 hour). How long
-enquiries stay in the mailbox is the hotel's decision. Set a period, state it in the privacy
-policy, and delete older enquiries (see the checklist).
+The admin API uses PBKDF2-SHA256 password hashes with per-user salts, server-side sessions in D1 (only a hash of the session token is stored), secure HttpOnly cookies, idle and absolute session expiry, sign-in lockout, CSRF tokens, same-origin checks, server-side role permissions and an audit log.
 
-## 3. Trust boundaries and why each control exists
+Create the first administrator using the repository's `scripts/admin-create-user.mjs` from a trusted local checkout. The script generates a temporary password and stores only its hash. Do not create accounts by inserting plaintext passwords into SQL.
 
-| Boundary | Threat | Control |
+## 4. Runtime configuration
+
+| Name | Type | Purpose |
 |---|---|---|
-| Internet → static pages | XSS, clickjacking, mixed content, MIME confusion | Hash-based CSP (no inline-script allowance), `frame-ancestors 'none'` and XFO DENY, `upgrade-insecure-requests`, nosniff |
-| Internet → `/api/enquiry` | CSRF, flooding, oversized or malformed input, injection, mass assignment | Same-origin checks, strict content type, 16 KB cap, allowlist, strict types and ranges, rate limits, honeypot, timing, optional Turnstile |
-| Function → email | Header or email injection, HTML injection into the hotel's mail client, key leakage | Validated email with no CR/LF; single-line subject; HTML-escaped body; JSON API (no raw SMTP headers); key only as a Bearer token to `api.resend.com` (a test override is honoured only for loopback addresses) |
-| Browser → third parties | Tracking, script injection | Iframes load only on click; CSP allows exactly `www.google.com` and `www.youtube-nocookie.com` frames and `i.ytimg.com` images; analytics off and personal-data-free if enabled |
-| Developer → production | Leaked or over-privileged credentials, unsafe tooling | Secrets only in Cloudflare (never in Git; the build check scans `dist/` for secret patterns); Wrangler patched; deploy to a preview branch and verify before production |
+| `DB` | D1 binding | Admin, enquiries, CMS and analytics data |
+| `MEDIA` | KV binding | Media-library file bytes |
+| `RATE_LIMIT` | KV binding | Rate limits and duplicate detection |
+| `RESEND_API_KEY` | Secret | Optional enquiry email notifications |
+| `ENQUIRY_TO` | Variable | Reservations inbox |
+| `ENQUIRY_FROM` | Variable | Verified sender |
+| `TURNSTILE_SECRET` | Secret | Optional server-side bot verification |
+| `PUBLIC_TURNSTILE_SITE_KEY` | Public build variable | Optional browser Turnstile widget |
+| `ENQUIRY_IP_LIMIT`, `ENQUIRY_EMAIL_LIMIT` | Variables | Optional rate-limit overrides |
+| `PUBLIC_GA4_ID` | Public build variable | Optional analytics integration |
+| `RESEND_API_URL` | Variable | Local loopback-only test override; leave unset in production |
 
-## 4. Configuration reference (names only, never commit values)
+Paymob variables in `.env.example` are reserved placeholders only. The current repository does not implement payment processing.
 
-| Name | Type | Required | Purpose |
-|---|---|---|---|
-| `RESEND_API_KEY` | Secret | Yes, to deliver email | Resend API key with "sending access" for the one domain only |
-| `ENQUIRY_TO` | Variable | Yes | Inbox (in `wrangler.toml`) |
-| `ENQUIRY_FROM` | Variable | Yes | Verified sender (in `wrangler.toml`) |
-| `TURNSTILE_SECRET` | Secret | Recommended | Turnstile secret key |
-| `PUBLIC_TURNSTILE_SITE_KEY` | Build variable (public) | With the above | Turnstile site key |
-| `RATE_LIMIT` | KV binding | Recommended | Durable rate limits and duplicate detection |
-| `ENQUIRY_IP_LIMIT`, `ENQUIRY_EMAIL_LIMIT` | Variables | No | Override the 5/hour and 3/hour defaults |
-| `PUBLIC_GA4_ID` | Build variable (public) | No | Enables analytics; the CSP adapts automatically |
-| `RESEND_API_URL` | Variable | **Never in production** | Test-only mock endpoint; ignored unless it's a loopback address |
+## 5. Security controls
 
-## 5. How the CSP is maintained
-`npm run build` runs `astro build` and then `scripts/security-headers.mjs`, which:
-- hashes every inline script;
-- detects which third-party services the built pages actually use;
-- writes the policy into `dist/_headers`.
+- Public enquiry input is validated on the server; guest values are escaped before email rendering.
+- Enquiry endpoints enforce same-origin checks, content-type checks, body-size limits, rate limiting, duplicate detection and optional Turnstile.
+- Admin writes require an authenticated session, role permission, CSRF token and same-origin request.
+- Session cookies are Secure, HttpOnly and SameSite=Strict.
+- Security headers and the content security policy are generated by `scripts/security-headers.mjs` as part of `npm run build`.
+- Secrets belong in Cloudflare Pages Variables and Secrets, never in Git or static build output.
+- The post-build QA script checks generated assets for secret-like patterns and source maps.
 
-`npm run check:links` fails if the policy is missing, if `script-src` contains `'unsafe-inline'`, or if any secret-shaped string or source map is in `dist/`.
+## 6. Deployment safety
 
-**Never deploy the output of a bare `astro build`.** Always use `npm run build` (or `npm run deploy`). Violations from real browsers arrive at `/api/csp-report` and appear in the Function logs as `csp_violation`.
+Cloudflare Pages Git integration is the sole deployment path. GitHub Actions runs build and QA only. D1 migrations are applied deliberately, with staging verification and a production backup, before merging code that requires the new schema. Preview bindings must point only to staging resources.
