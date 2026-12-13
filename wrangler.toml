@@ -8,12 +8,10 @@ ENQUIRY_TO = "reservation@sharksbayoasis.com"
 # ENQUIRY_FROM must be an address on a domain verified with the email provider.
 ENQUIRY_FROM = "Shark's Bay Oasis Website <website@sharksbayoasis.com>"
 
-# Durable rate limiting + duplicate detection for /api/enquiry (namespace "sbo-rate-limit",
-# created 2026-11-01). Holds only hashed IP/email counters and submission ids, each
-# expiring after an hour. The id is an identifier, not a secret.
+# Durable rate limiting + duplicate detection for /api/enquiry
 [[kv_namespaces]]
 binding = "RATE_LIMIT"
-id = "23c7378ca4f34b5aa02ae8fff1581a98"
+id = "86c94a89f5f94a73a4813a8cba5099e5"
 
 # Admin platform database: accounts, audit log, settings and stored enquiries
 # (migrations/). Production uses "sbo-site"; preview deployments use a separate copy
@@ -22,7 +20,7 @@ id = "23c7378ca4f34b5aa02ae8fff1581a98"
 # each (R2 is not enabled on this account). Preview deployments use a separate namespace.
 [[kv_namespaces]]
 binding = "MEDIA"
-id = "4fb8c48a5968436f80d14c9a4e2e9299"
+id = "9824de94a53149e9b687bb3621404933"
 
 [[d1_databases]]
 binding = "DB"
