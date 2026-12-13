@@ -148,7 +148,11 @@ const experienceCards = experiences.slice(0, 3);
   @media (min-width:700px) {
     .photo-grid.three, .experience-grid, .why-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
     .card-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-    .split-feature { grid-template-columns:1fr 1.1fr; gap:clamp(2rem,5vw,5rem); }
-    .split-feature.reverse { grid-template-columns:1.1fr 1fr; }
+    .why-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
   }
+  @media (min-width:900px) {
+    .split-feature { grid-template-columns:1fr 1fr; gap:clamp(2rem,5vw,5rem); }
+    .split-feature.reverse { grid-template-columns:1fr 1fr; }
+  }
+  @media (max-width:520px) { .facts { grid-template-columns:1fr; } }
 </style>
