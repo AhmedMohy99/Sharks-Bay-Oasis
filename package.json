@@ -11,7 +11,6 @@
     "check": "astro check && npm run typecheck",
     "qa": "npm run build && node scripts/check-build.mjs",
     "preview": "wrangler pages dev dist",
-    "deploy": "npm run build && node scripts/check-build.mjs && wrangler pages deploy dist",
     "photos:import": "node scripts/import-photos.mjs",
     "old-site:extract": "node scripts/extract-old-site.mjs",
     "qa:browser": "node scripts/qa-browser.mjs",
