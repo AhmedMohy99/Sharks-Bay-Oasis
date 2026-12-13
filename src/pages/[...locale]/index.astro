@@ -9,12 +9,12 @@ import QuickEnquiry from '../../components/QuickEnquiry.astro';
 import { home } from '../../content/pages';
 import { apartments } from '../../content/accommodation';
 import { experiences } from '../../content/experiences';
-import { localePaths, t, tl, href, type Locale } from '../../i18n';
+import { localePaths, toLocale, t, tl, href, type Locale } from '../../i18n';
 
 export const getStaticPaths = () => localePaths();
-// getStaticPaths supplies the locale explicitly in `props` for each generated page.
-// Read it from Astro.props rather than the optional catch-all route params or URL.
-const locale = Astro.props.locale as Locale;
+// The optional catch-all route uses an undefined locale param for English (/)
+// and "ar" for Arabic (/ar). Resolve from the route params during rendering.
+const locale = toLocale(Astro.params.locale);
 const h = home;
 const experienceCards = experiences.slice(0, 3);
 ---
@@ -148,11 +148,7 @@ const experienceCards = experiences.slice(0, 3);
   @media (min-width:700px) {
     .photo-grid.three, .experience-grid, .why-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
     .card-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
-    .why-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .split-feature { grid-template-columns:1fr 1.1fr; gap:clamp(2rem,5vw,5rem); }
+    .split-feature.reverse { grid-template-columns:1.1fr 1fr; }
   }
-  @media (min-width:900px) {
-    .split-feature { grid-template-columns:1fr 1fr; gap:clamp(2rem,5vw,5rem); }
-    .split-feature.reverse { grid-template-columns:1fr 1fr; }
-  }
-  @media (max-width:520px) { .facts { grid-template-columns:1fr; } }
 </style>
