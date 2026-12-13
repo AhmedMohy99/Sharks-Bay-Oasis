@@ -12,9 +12,9 @@ import { experiences } from '../../content/experiences';
 import { localePaths, t, tl, href, type Locale } from '../../i18n';
 
 export const getStaticPaths = () => localePaths();
-// The optional catch-all route uses an undefined locale param for English (/)
-// and "ar" for Arabic (/ar). Resolve from the route params during rendering.
-const locale: Locale = Astro.url.pathname === '/ar' || Astro.url.pathname.startsWith('/ar/') ? 'ar' : 'en';
+// getStaticPaths supplies the locale in props for both generated routes.
+// Do not read Astro.url here: it is not available during static path generation.
+const locale = Astro.props.locale as Locale;
 const h = home;
 const experienceCards = experiences.slice(0, 3);
 ---
