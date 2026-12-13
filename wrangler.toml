@@ -31,7 +31,7 @@ migrations_dir = "migrations"
 [[env.preview.d1_databases]]
 binding = "DB"
 database_name = "sbo-site-staging"
-database_id = "cd83d5e1-ec4d-4a12-a354-7d14ab126613"
+database_id = "c5354568-f06b-4501-bbfd-9a10b196e9fe"
 migrations_dir = "migrations"
 
 # Bindings and vars are not inherited by [env.preview], so they are repeated here.
@@ -41,11 +41,11 @@ ENQUIRY_FROM = "Shark's Bay Oasis Website <website@sharksbayoasis.com>"
 
 [[env.preview.kv_namespaces]]
 binding = "RATE_LIMIT"
-id = "23c7378ca4f34b5aa02ae8fff1581a98"
+id = "2459f502a0ef4cdf899ca07fbb6918c2"
 
 [[env.preview.kv_namespaces]]
 binding = "MEDIA"
-id = "55b424dfd7b04b02a33f2738aa5c7843"
+id = "57d941b7826d466b87546ff2f4c882d8"
 
 # Secrets (never commit): set in the Cloudflare dashboard or with
 #   npx wrangler pages secret put RESEND_API_KEY
