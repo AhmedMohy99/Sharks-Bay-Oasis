@@ -9,10 +9,11 @@ import QuickEnquiry from '../../components/QuickEnquiry.astro';
 import { home } from '../../content/pages';
 import { apartments } from '../../content/accommodation';
 import { experiences } from '../../content/experiences';
-import { localePaths, t, tl, href, type Locale } from '../../i18n';
+import { localePaths, toLocale, t, tl, href } from '../../i18n';
 
 export const getStaticPaths = () => localePaths();
-const { locale } = Astro.props as { locale: Locale };
+// Astro.params is always available for static routes; the default locale has no URL segment.
+const locale = toLocale(Astro.params.locale);
 const h = home;
 const experienceCards = experiences.slice(0, 3);
 ---
