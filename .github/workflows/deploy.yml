@@ -80,7 +80,7 @@ jobs:
             echo "::error::Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secret. D1 migrations cannot be applied."
             exit 1
           fi
-          npx wrangler d1 migrations apply sbo-site --remote --yes
+          npx wrangler d1 migrations apply sbo-site --remote
 
       - name: Deploy to Cloudflare Pages
         if: github.event_name != 'pull_request' && github.event_name != 'schedule' && github.ref == 'refs/heads/main'
