@@ -12,9 +12,10 @@ import { experiences } from '../../content/experiences';
 import { localePaths, t, tl, href, type Locale } from '../../i18n';
 
 export const getStaticPaths = () => localePaths();
-// Optional catch-all routes have no locale param for the English homepage.
-// Resolve defensively during static generation.
-const locale = (Astro.props?.locale ?? (Astro.params?.locale === 'ar' ? 'ar' : 'en')) as Locale;
+// Derive the locale from the optional route segment. Astro.params is always
+// available during static generation; relying on Astro.props here can fail
+// for the empty optional-catch-all path on Cloudflare's build runtime.
+const locale: Locale = Astro.params?.locale === 'ar' ? 'ar' : 'en';
 const h = home;
 const experienceCards = experiences.slice(0, 3);
 ---
