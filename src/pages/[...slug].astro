@@ -64,6 +64,24 @@ const pageDescription =
   isAbout ? t(about.meta.description, locale) :
   isHistory ? t(history.meta.description, locale) :
   isDining ? t(dining.meta.description, locale) :
+  isAccommodation ? (locale === 'ar'
+    ? 'اكتشف شقق الإقامة في خليج القرش بشرم الشيخ، واختر المساحة والإطلالة المناسبة لعطلتك.'
+    : 'Explore the apartments at Shark’s Bay Oasis in Sharm El Sheikh and find the right space for your stay.') :
+  isExperiences ? (locale === 'ar'
+    ? 'اكتشف الشاطئ والشعاب المرجانية والأنشطة والتجارب المتاحة في خليج القرش وشرم الشيخ.'
+    : 'Explore the beach, coral reef, local activities and experiences around Shark’s Bay Oasis.') :
+  isContact ? (locale === 'ar'
+    ? 'تواصل مع فريق خليج القرش للاستفسارات ومعلومات التواصل والمساعدة في التخطيط لإقامتك.'
+    : 'Find contact details and get in touch with the Shark’s Bay Oasis team before your stay.') :
+  isReservations ? (locale === 'ar'
+    ? 'أرسل طلب حجز إلى فريق خليج القرش للاستفسار عن الإقامة والتوافر وتفاصيل رحلتك.'
+    : 'Send a reservation enquiry to Shark’s Bay Oasis and ask the team about availability and your stay.') :
+  isCancellation ? (locale === 'ar'
+    ? 'اطّلع على معلومات سياسة إلغاء الحجوزات في خليج القرش وكيفية التواصل مع فريق الحجوزات.'
+    : 'Read the cancellation policy information for Shark’s Bay Oasis and learn how to contact the reservations team.') :
+  isPrivacy ? (locale === 'ar'
+    ? 'تعرّف على معلومات الخصوصية والتعامل مع البيانات الشخصية عند التواصل مع خليج القرش.'
+    : 'Read the privacy information for Shark’s Bay Oasis and learn how enquiries and personal information are handled.') :
   apartment ? t(apartment.short, locale) :
   experience ? t(experience.short, locale) :
   'Discover Shark’s Bay Oasis in Sharm El Sheikh, Egypt.';
