@@ -7,8 +7,10 @@ export default defineConfig({
   site: 'https://sharksbayoasis.com',
   trailingSlash: 'never',
   build: { format: 'file', inlineStylesheets: 'always' },
-  // Locales are handled by src/i18n + a [...locale] route segment
-  // (English at the root, Arabic under /ar) so one page file serves both.
+  // The homepages are explicit static routes: / from src/pages/index.astro
+  // and /ar from src/pages/ar/index.astro. Other public routes are generated
+  // by src/pages/[...slug].astro. Keep file format + no trailing slash so
+  // Cloudflare Pages clean URLs map /about to /about.html.
   image: {
     responsiveStyles: false,
   },
