@@ -1,5 +1,5 @@
 // Locale handling. English lives at the site root, Arabic under /ar.
-// Every page file sits in src/pages/[...locale]/ and is generated once per locale.
+// Homepage routes are explicit; public inner pages are generated for both locales.
 
 export const locales = ['en', 'ar'] as const;
 export type Locale = (typeof locales)[number];
