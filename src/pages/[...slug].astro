@@ -1,0 +1,153 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import GalleryView from '../components/GalleryView.astro';
+import ApartmentCard from '../components/ApartmentCard.astro';
+import Photo from '../components/Photo.astro';
+import EnquiryForm from '../components/EnquiryForm.astro';
+import MapEmbed from '../components/MapEmbed.astro';
+import SectionHead from '../components/SectionHead.astro';
+import { publicPaths } from '../lib/routes';
+import { apartments, getApartment, amenities } from '../content/accommodation';
+import { experiences, getExperience } from '../content/experiences';
+import { about, dining } from '../content/pages';
+import { history } from '../content/history';
+import { site } from '../content/site';
+import { href, t, tl, type Locale } from '../i18n';
+import { useUI } from '../i18n/ui';
+
+export const getStaticPaths = () =>
+  publicPaths()
+    .filter((path) => path !== '/')
+    .flatMap((path) => {
+      const arabicPath = `/ar${path}`;
+      return [
+        { params: { slug: path.slice(1) }, props: { path, locale: 'en' as Locale } },
+        { params: { slug: arabicPath.slice(1) }, props: { path: arabicPath, locale: 'ar' as Locale } },
+      ];
+    });
+
+const { path, locale } = Astro.props as { path: string; locale: Locale };
+const englishPath = locale === 'ar' ? (path.replace(/^\/ar(?=\/|$)/, '') || '/') : path;
+const slug = englishPath.split('/').filter(Boolean).at(-1) ?? '';
+const ui = useUI(locale);
+
+const apartment = englishPath.startsWith('/accommodation/') ? getApartment(slug) : undefined;
+const experience = englishPath.startsWith('/experiences/') ? getExperience(slug) : undefined;
+const isGallery = englishPath === '/gallery' || englishPath.startsWith('/gallery/');
+const galleryCategory = englishPath === '/gallery' ? undefined : englishPath.slice('/gallery/'.length);
+const isAccommodation = englishPath === '/accommodation';
+const isExperiences = englishPath === '/experiences';
+const isAbout = englishPath === '/about';
+const isHistory = englishPath === '/our-history';
+const isDining = englishPath === '/dining';
+const isContact = englishPath === '/contact';
+const isReservations = englishPath === '/reservations';
+const isCancellation = englishPath === '/policies/cancellation';
+const isPrivacy = englishPath === '/privacy';
+
+const pageTitle =
+  isAbout ? t(about.meta.title, locale) :
+  isHistory ? t(history.meta.title, locale) :
+  isAccommodation ? (locale === 'ar' ? 'الشقق' : 'Apartments') :
+  apartment ? t(apartment.name, locale) :
+  isExperiences ? (locale === 'ar' ? 'التجارب' : 'Experiences') :
+  experience ? t(experience.name, locale) :
+  isDining ? t(dining.meta.title, locale) :
+  isContact ? (locale === 'ar' ? 'اتصل بنا' : 'Contact') :
+  isReservations ? (locale === 'ar' ? 'طلبات الحجز' : 'Reservations') :
+  isCancellation ? (locale === 'ar' ? 'سياسة الإلغاء' : 'Cancellation policy') :
+  isPrivacy ? (locale === 'ar' ? 'سياسة الخصوصية' : 'Privacy') :
+  'Shark’s Bay Oasis';
+
+const pageDescription =
+  isAbout ? t(about.meta.description, locale) :
+  isHistory ? t(history.meta.description, locale) :
+  isDining ? t(dining.meta.description, locale) :
+  apartment ? t(apartment.short, locale) :
+  experience ? t(experience.short, locale) :
+  'Discover Shark’s Bay Oasis in Sharm El Sheikh, Egypt.';
+---
+
+{isGallery ? (
+  <GalleryView locale={locale} category={galleryCategory} />
+) : (
+  <Base locale={locale} title={pageTitle} description={pageDescription}>
+    {isAbout ? (
+      <>
+        <PageHero locale={locale} crumbs={[{ label: pageTitle }]} eyebrow={locale === 'ar' ? 'المنتجع' : 'The resort'} title={t(about.title, locale)} lead={t(about.lead, locale)} photo={about.chapters[0]?.photo} />
+        {about.chapters.map((chapter) => (
+          <section class="section section-pad">
+            <div class="container story-grid">
+              <div><SectionHead eyebrow={t(chapter.eyebrow, locale)} title={t(chapter.title, locale)} />{tl(chapter.body, locale).map((p) => <p class="copy">{p}</p>)}</div>
+              <Photo id={chapter.photo} locale={locale} sizes="(min-width: 900px) 50vw, 100vw" />
+            </div>
+          </section>
+        ))}
+      </>
+    ) : isHistory ? (
+      <>
+        <PageHero locale={locale} crumbs={[{ label: pageTitle }]} eyebrow={t(history.beginning.label, locale)} title={t(history.beginning.title, locale)} lead={t(history.beginning.lead, locale)} photo={history.beginning.photo} />
+        <section class="section section-pad"><div class="container story-grid"><div><SectionHead eyebrow={t(history.place.label, locale)} title={t(history.place.title, locale)} />{tl(history.place.body, locale).map((p) => <p class="copy">{p}</p>)}</div><Photo id={history.place.photos.wide} locale={locale} /></div></section>
+        <section class="section section-pad on-sand"><div class="container"><SectionHead eyebrow={t(history.early.label, locale)} title={t(history.early.title, locale)} text={t(history.early.text, locale)} /><div class="story-grid">{history.early.prints.map((item) => <figure><Photo id={item.photo} locale={locale} /><figcaption>{t(item.text, locale)}</figcaption></figure>)}</div></div></section>
+        <section class="section section-pad"><div class="container"><SectionHead eyebrow={t(history.evolution.label, locale)} title={t(history.evolution.title, locale)} text={t(history.evolution.text, locale)} /></div></section>
+      </>
+    ) : isAccommodation ? (
+      <>
+        <PageHero locale={locale} crumbs={[{ label: pageTitle }]} eyebrow={locale === 'ar' ? 'الإقامة' : 'Stay'} title={locale === 'ar' ? 'شقق بإطلالات على <em>البحر الأحمر</em>' : 'Apartments with room to <em>breathe</em>'} lead={locale === 'ar' ? 'اختر الشقة المناسبة لإقامتك في خليج القرش.' : 'Choose the apartment that suits your stay at Shark’s Bay.'} photo="resort/balcony-view" />
+        <section class="section section-pad"><div class="container cards">{apartments.map((item, index) => <ApartmentCard apartment={item} locale={locale} index={index} headingLevel="h2" />)}</div></section>
+      </>
+    ) : apartment ? (
+      <>
+        <PageHero locale={locale} crumbs={[{ label: ui.accommodation, path: '/accommodation' }, { label: t(apartment.name, locale) }]} eyebrow={locale === 'ar' ? 'الشقق' : 'Apartments'} title={t(apartment.name, locale)} lead={t(apartment.short, locale)} photo={apartment.hero} />
+        <section class="section section-pad"><div class="container detail-grid"><div>{tl(apartment.description, locale).map((p) => <p class="copy">{p}</p>)}<h2>{locale === 'ar' ? 'المرافق' : 'Amenities'}</h2><ul class="amenities">{apartment.features.map((feature) => <li>{t(amenities[feature], locale)}</li>)}</ul><a class="btn" href={href(locale, '/reservations') + `?apartment=${apartment.slug}`}>{ui.checkAvailability}</a></div><div class="photo-stack">{apartment.photos.map((photo) => <Photo id={photo} locale={locale} />)}</div></div></section>
+      </>
+    ) : isExperiences ? (
+      <>
+        <PageHero locale={locale} crumbs={[{ label: pageTitle }]} eyebrow={locale === 'ar' ? 'اكتشف' : 'Discover'} title={locale === 'ar' ? 'تجارب على البحر <em>وفي سيناء</em>' : 'Life by the sea, <em>and beyond</em>'} lead={locale === 'ar' ? 'استكشف الشاطئ والشعاب المرجانية والأنشطة المتاحة حول الخليج.' : 'Explore the beach, coral reef and activities around the bay.'} photo="beach/bay-panorama" />
+        <section class="section section-pad"><div class="container cards">{experiences.map((item) => <article class="info-card">{item.hero && <Photo id={item.hero} locale={locale} />}<h2>{t(item.name, locale)}</h2><p>{t(item.short, locale)}</p><a class="link-arrow" href={href(locale, `/experiences/${item.slug}`)}>{locale === 'ar' ? 'اكتشف المزيد' : 'Discover more'} →</a></article>)}</div></section>
+      </>
+    ) : experience ? (
+      <>
+        <PageHero locale={locale} crumbs={[{ label: ui.experiences, path: '/experiences' }, { label: t(experience.name, locale) }]} eyebrow={t(experience.kicker, locale)} title={t(experience.name, locale)} lead={t(experience.short, locale)} photo={experience.hero ?? undefined} />
+        <section class="section section-pad"><div class="container narrow">{tl(experience.body, locale).map((p) => <p class="copy">{p}</p>)}<ul class="amenities">{experience.highlights.map((item) => <li>{t(item, locale)}</li>)}</ul>{experience.note && <p class="copy">{t(experience.note, locale)}</p>}<a class="btn" href={href(locale, '/contact')}>{locale === 'ar' ? 'تواصل معنا' : 'Contact us'}</a></div></section>
+      </>
+    ) : isDining ? (
+      <>
+        <PageHero locale={locale} crumbs={[{ label: pageTitle }]} eyebrow={locale === 'ar' ? 'الطعام والشراب' : 'Food & drink'} title={t(dining.title, locale)} lead={t(dining.lead, locale)} photo="day/basata-bar" />
+        <section class="section section-pad"><div class="container cards">{dining.venues.map((venue) => <article class="info-card"><Photo id={venue.photo} locale={locale} /><h2>{t(venue.name, locale)}</h2><p class="eyebrow">{t(venue.kicker, locale)}</p>{tl(venue.body, locale).map((p) => <p class="copy">{p}</p>)}</article>)}</div></section>
+      </>
+    ) : isContact || isReservations ? (
+      <>
+        <PageHero locale={locale} crumbs={[{ label: pageTitle }]} eyebrow={locale === 'ar' ? 'نحن هنا للمساعدة' : 'We’re here to help'} title={isReservations ? (locale === 'ar' ? 'أرسل طلب <em>حجزك</em>' : 'Plan your <em>stay</em>') : (locale === 'ar' ? 'تواصل مع <em>الفريق</em>' : 'Get in <em>touch</em>')} lead={locale === 'ar' ? 'أرسل تفاصيل استفسارك وسيتواصل معك فريق المنتجع.' : 'Send your enquiry and the resort team will get back to you.'} />
+        <section class="section section-pad"><div class="container contact-grid"><div><h2>{locale === 'ar' ? 'بيانات التواصل' : 'Contact details'}</h2><p><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></p><p><a href={`tel:${site.contact.phone.tel}`}>{site.contact.phone.display}</a></p><p><a href={`tel:${site.contact.mobile.tel}`}>{site.contact.mobile.display}</a></p><MapEmbed locale={locale} /></div><div><EnquiryForm locale={locale} kind={isReservations ? 'booking' : 'contact'} /></div></div></section>
+      </>
+    ) : isCancellation || isPrivacy ? (
+      <>
+        <PageHero locale={locale} crumbs={[{ label: pageTitle }]} eyebrow={locale === 'ar' ? 'معلومات الضيوف' : 'Guest information'} title={pageTitle} />
+        <section class="section section-pad"><div class="container narrow"><p class="copy">{isCancellation ? (locale === 'ar' ? 'للحصول على شروط الإلغاء المطبقة على حجزك، يرجى التواصل مباشرة مع فريق الحجوزات قبل تأكيد الإقامة.' : 'For the cancellation terms that apply to your reservation, please contact the reservations team before confirming your stay.') : (locale === 'ar' ? 'للاستفسار عن كيفية التعامل مع بياناتك الشخصية، يرجى التواصل مع فريق المنتجع.' : 'For questions about how your personal information is handled, please contact the resort team.')}</p><p><a href={`mailto:${site.contact.email}`}>{site.contact.email}</a></p></div></section>
+      </>
+    ) : (
+      <section class="section section-pad"><div class="container"><h1>{pageTitle}</h1><p>{pageDescription}</p><a href={href(locale, '/')}>{ui.home}</a></div></section>
+    )}
+  </Base>
+)}
+
+<style>
+  .section-pad { padding-block: clamp(3.5rem, 7vw, 7rem); }
+  .copy { color: var(--text-muted); line-height: 1.9; margin-block: 1rem; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 1.5rem; }
+  .story-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 2rem; align-items: center; }
+  .story-grid figure { margin: 0; }
+  .story-grid figure :global(img) { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .story-grid figcaption { color: var(--text-muted); margin-top: .5rem; }
+  .detail-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 2rem; align-items: start; }
+  .photo-stack { display: grid; gap: 1rem; }
+  .photo-stack :global(img) { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .amenities { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .75rem 1.5rem; margin-block: 1.5rem 2rem; }
+  .amenities li { border-bottom: 1px solid var(--line); padding-block: .65rem; }
+  .info-card { display: grid; align-content: start; gap: 1rem; padding: 1.25rem; border: 1px solid var(--line); background: var(--surface); }
+  .info-card :global(img) { width: 100%; aspect-ratio: 4/3; object-fit: cover; }
+  .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 2rem; align-items: start; }
+  @media (max-width: 600px) { .section-pad { padding-block: 3rem; } }
+</style>
