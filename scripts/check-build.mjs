@@ -25,6 +25,11 @@ const exists = (url) => {
 };
 
 const problems = [];
+// These are the two critical entry points. With build.format='file', Astro
+// writes the English homepage to /index.html and the Arabic homepage to /ar.html.
+// Cloudflare Pages clean URLs then serve them at / and /ar.
+if (!fs.existsSync(path.join(dist, 'index.html'))) problems.push('homepage: dist/index.html is missing (root / would return 404)');
+if (!fs.existsSync(path.join(dist, 'ar.html'))) problems.push('Arabic homepage: dist/ar.html is missing (root /ar would return 404)');
 const titles = new Map();
 const descs = new Map();
 let links = 0;

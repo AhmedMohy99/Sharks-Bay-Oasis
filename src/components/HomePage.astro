@@ -1,21 +1,18 @@
 ---
-import Base from '../../layouts/Base.astro';
-import SunriseOpening from '../../components/day/SunriseOpening.astro';
-import SectionHead from '../../components/SectionHead.astro';
-import Photo from '../../components/Photo.astro';
-import HeritageStory from '../../components/HeritageStory.astro';
-import ApartmentCard from '../../components/ApartmentCard.astro';
-import QuickEnquiry from '../../components/QuickEnquiry.astro';
-import { home } from '../../content/pages';
-import { apartments } from '../../content/accommodation';
-import { experiences } from '../../content/experiences';
-import { localePaths, t, tl, href, type Locale } from '../../i18n';
+import Base from '../layouts/Base.astro';
+import SunriseOpening from './day/SunriseOpening.astro';
+import SectionHead from './SectionHead.astro';
+import Photo from './Photo.astro';
+import HeritageStory from './HeritageStory.astro';
+import ApartmentCard from './ApartmentCard.astro';
+import QuickEnquiry from './QuickEnquiry.astro';
+import { home } from '../content/pages';
+import { apartments } from '../content/accommodation';
+import { experiences } from '../content/experiences';
+import { t, tl, href, type Locale } from '../i18n';
 
-export const getStaticPaths = () => localePaths();
-// Derive the locale from the optional route segment. Astro.params is always
-// available during static generation; relying on Astro.props here can fail
-// for the empty optional-catch-all path on Cloudflare's build runtime.
-const locale: Locale = Astro.params?.locale === 'ar' ? 'ar' : 'en';
+interface Props { locale: Locale; }
+const { locale } = Astro.props as Props;
 const h = home;
 const experienceCards = experiences.slice(0, 3);
 ---
