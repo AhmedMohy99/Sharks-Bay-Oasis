@@ -60,6 +60,35 @@ const artPreloads = art ? [
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  {path === '/' && (
+    <script is:inline>
+      // Set the sunrise state before the first paint to prevent the final bright
+      // hero frame flashing before the intro controller starts.
+      (() => {
+        const root = document.documentElement;
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        try {
+          // The intro is shown only once per tab; returning home in this tab
+          // should reveal the final morning frame immediately.
+          if (sessionStorage.getItem('sbo-dawn')) return;
+
+          const seen = Number(localStorage.getItem('sbo-dawn-seen') || 0);
+          root.classList.add('dawn-pre');
+
+          // Visitors who completed the intro within 30 days get the short version.
+          const age = Date.now() - seen;
+          if (seen > 0 && age >= 0 && age < 30 * 24 * 60 * 60 * 1000) {
+            root.classList.add('dawn-quick');
+          }
+        } catch {
+          // If storage is unavailable, prefer showing the full intro over
+          // leaving the page in an uninitialised or partially hidden state.
+          root.classList.add('dawn-pre');
+        }
+      })();
+    </script>
+  )}
   <title>{fullTitle}</title>
   {(locale === 'ar' ? [arabicFont, arabicBodyFont] : [displayFont]).map((f) => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
   {/* Arabic display face. `optional`: used when it arrives in the first ~100 ms (it is
